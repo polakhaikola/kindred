@@ -13,7 +13,7 @@ both students connect.
 
 | Folder     | What lives there                                                      | Status        |
 |------------|-----------------------------------------------------------------------|---------------|
-| `backend/` | Python 3.12 + FastAPI API, Postgres 16 with pgvector                  | Day 2–3       |
+| `backend/` | Python 3.12 + FastAPI API, Postgres 16 with pgvector                  | Day 3         |
 | `mobile/`  | React Native + Expo app (TypeScript, expo-router, EAS builds)         | Day 5         |
 | `docs/`    | Decision notes and links to the plans                                 | Started       |
 

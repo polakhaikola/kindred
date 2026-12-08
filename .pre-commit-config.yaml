@@ -1,0 +1,52 @@
+# Install once from the repo root:  uv run --project backend pre-commit install
+# Run on everything:                 uv run --project backend pre-commit run --all-files
+#
+# ruff and mypy run from backend/ through uv, so they use backend/pyproject.toml settings
+# and the exact versions in backend/uv.lock.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: no-env-files
+        name: never commit .env files (use .env.example)
+        language: fail
+        entry: ".env files must not be committed; put placeholders in .env.example"
+        files: (^|/)\.env(\..+)?$
+        exclude: (^|/)\.env\.example$
+
+      - id: ruff-check
+        name: ruff check (backend)
+        language: system
+        entry: bash -c 'cd backend && uv run ruff check --fix .'
+        pass_filenames: false
+        types: [python]
+        files: ^backend/
+
+      - id: ruff-format
+        name: ruff format (backend)
+        language: system
+        entry: bash -c 'cd backend && uv run ruff format .'
+        pass_filenames: false
+        types: [python]
+        files: ^backend/
+
+      - id: mypy
+        name: mypy (backend)
+        language: system
+        entry: bash -c 'cd backend && uv run mypy'
+        pass_filenames: false
+        types: [python]
+        files: ^backend/

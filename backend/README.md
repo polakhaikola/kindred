@@ -20,9 +20,50 @@ The last command should print `[1,2]`. The `vector` extension is created by
 - Postgres listens on `127.0.0.1` only. Change `POSTGRES_PORT` in `.env` if 5432 is taken.
 - This database is for fake local data only.
 
+## API (day 3)
+
+Dependencies are managed with [uv](https://docs.astral.sh/uv/). From this folder:
+
+```bash
+uv sync                                              # install into .venv
+uv run uvicorn app.main:create_app --factory --reload
+curl http://127.0.0.1:8000/health                    # {"status":"ok"}
+```
+
+Interactive API docs are at http://127.0.0.1:8000/docs (turned off in production).
+Settings come from environment variables, or from `.env` in this folder. Every setting is
+listed in `.env.example`.
+
+### Checks
+
+```bash
+uv run ruff check .          # lint
+uv run ruff format .         # format
+uv run mypy                  # strict type check
+uv run pytest                # tests
+```
+
+Pre-commit runs the same checks, plus a block on committing any `.env` file. Install it
+once from the repo root:
+
+```bash
+uv run --project backend pre-commit install
+```
+
+### Layout
+
+| Folder          | What goes there                                                  |
+|-----------------|------------------------------------------------------------------|
+| `app/api/`      | Routers, one module per area (`health.py` so far)                |
+| `app/core/`     | Settings (`config.py`) and logging (`logging.py`)                |
+| `app/models/`   | SQLAlchemy models (day 6)                                        |
+| `app/services/` | Business logic; the LLM module goes here on day 19               |
+| `tests/`        | pytest; tests never read your `.env`                             |
+
+Log with `structlog.get_logger()` and key-value pairs. Logs are readable text locally
+and JSON lines on staging and production. Never log emails, names, codes, tokens or chat
+text.
+
 ## Coming next, per the 30-day tracker
-- **Day 3**: FastAPI skeleton managed with uv: `app/api/`, `app/core/`, `app/models/`,
-  `app/services/`, `tests/`; settings from the environment; structured logging;
-  `GET /health`; ruff, mypy, pytest and pre-commit.
-  Done when `pytest` passes and `/health` returns 200.
+
 - **Day 4**: GitHub Actions running lint, type check and tests against Postgres.
