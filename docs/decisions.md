@@ -26,6 +26,15 @@ rejected. Mark drafts until Erlich confirms them.
 - LLM receives masked, single-user data only.
 - Pilot limited to students aged 18+.
 
+## 2026-12-08: Local Postgres in Docker Compose (draft)
+
+- **Chosen**: `pgvector/pgvector:pg16` image, compose file and `.env.example` in
+  `backend/`, port bound to `127.0.0.1`, extension created by an init script.
+- **Why**: the official pgvector image matches Postgres 16 without a custom Dockerfile;
+  keeping the files in `backend/` puts them next to the code that reads the settings.
+- **Note**: Alembic should still run `CREATE EXTENSION IF NOT EXISTS vector` (day 6), since
+  managed staging Postgres will not run the init script.
+
 ## Open
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers

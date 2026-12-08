@@ -23,11 +23,10 @@ This is the Day 1 skeleton: the folders, this README, and the project notes in
 
 ## How to run it
 
-There is nothing to run yet. Each folder's README lists the steps that will bring it to
-life:
+Each folder's README lists the steps that bring it to life:
 
-- [`backend/README.md`](backend/README.md): Postgres + pgvector in Docker (day 2), FastAPI
-  with `GET /health` (day 3).
+- [`backend/README.md`](backend/README.md): Postgres + pgvector in Docker (`cd backend &&
+  docker compose up -d`), then FastAPI with `GET /health` (day 3).
 - [`mobile/README.md`](mobile/README.md): Expo app showing "Hello Kindred" on a low-end
   Android phone (day 5).
 
@@ -41,6 +40,6 @@ life:
 ## Working rules
 
 - `main` only changes through pull requests.
-- Never commit `.env` or any key. Copy `.env.example` (added on day 2) to `.env` instead.
+- Never commit `.env` or any key. Copy `backend/.env.example` to `backend/.env` instead.
 - Privacy rules are in [`CLAUDE.md`](CLAUDE.md#privacy-and-safety-rules). Read them before
   touching user data.
