@@ -49,6 +49,17 @@ rejected. Mark drafts until Erlich confirms them.
   plus a hook that refuses any `.env` file.
 - **Test client**: `httpx2`, because Starlette deprecated `httpx` for its test client.
 
+## 2026-12-08: Continuous integration (draft)
+
+- **Chosen**: one GitHub Actions job, `backend`, on every pull request and push to `main`:
+  `uv sync --locked`, every pre-commit hook, ruff, ruff format, strict mypy, a Postgres 16 +
+  pgvector service check, and pytest. Actions pinned to commit SHAs; the workflow can only
+  read the repo.
+- **No path filters**: the job runs on every PR, so as the required check it never sits
+  "pending" on a docs-only change.
+- **`main` protection**: pull request required, `backend` check required, no required
+  approvals (one developer cannot approve their own PR).
+
 ## Open
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers

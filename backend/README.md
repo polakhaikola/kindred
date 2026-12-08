@@ -50,6 +50,9 @@ once from the repo root:
 uv run --project backend pre-commit install
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request, plus a
+Postgres + pgvector service. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+
 ### Layout
 
 | Folder          | What goes there                                                  |
@@ -66,4 +69,4 @@ text.
 
 ## Coming next, per the 30-day tracker
 
-- **Day 4**: GitHub Actions running lint, type check and tests against Postgres.
+- **Day 6**: SQLAlchemy models and the first Alembic migration.

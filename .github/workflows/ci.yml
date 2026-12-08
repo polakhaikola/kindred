@@ -1,0 +1,84 @@
+# Lint, type check and tests on every pull request and every push to main.
+# The "backend" job is the required status check on main (see CONTRIBUTING.md).
+# Never skip or disable a failing step: fix the code or the test.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        # Same image as backend/docker-compose.yml.
+        image: pgvector/pgvector:pg16
+        env:
+          # CI-only throwaway credentials for a database that lives for one job.
+          POSTGRES_USER: kindred
+          POSTGRES_PASSWORD: kindred-ci
+          POSTGRES_DB: kindred_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kindred -d kindred_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://kindred:kindred-ci@localhost:5432/kindred_test
+
+    steps:
+      # Actions are pinned to full commit SHAs; the comment says which release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies (must match uv.lock)
+        run: uv sync --locked
+
+      # Runs every pre-commit hook, so a commit made with --no-verify is still checked.
+      # ruff and mypy run again in their own steps below, for easy-to-read failures.
+      - name: Pre-commit hooks (file checks, no .env files, ruff, mypy)
+        working-directory: .
+        run: uv run --project backend pre-commit run --all-files --show-diff-on-failure
+
+      - name: Lint (ruff)
+        run: uv run ruff check --output-format=github .
+
+      - name: Format check (ruff)
+        run: uv run ruff format --check .
+
+      - name: Type check (mypy)
+        run: uv run mypy
+
+      - name: Postgres with pgvector is reachable
+        env:
+          PGPASSWORD: kindred-ci
+        run: |
+          psql -h localhost -U kindred -d kindred_test -v ON_ERROR_STOP=1 \
+            -c "CREATE EXTENSION IF NOT EXISTS vector;" \
+            -c "SELECT '[1,2]'::vector;"
+
+      - name: Tests (pytest)
+        run: uv run pytest
