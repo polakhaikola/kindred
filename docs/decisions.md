@@ -35,6 +35,20 @@ rejected. Mark drafts until Erlich confirms them.
 - **Note**: Alembic should still run `CREATE EXTENSION IF NOT EXISTS vector` (day 6), since
   managed staging Postgres will not run the init script.
 
+## 2026-12-08: Backend skeleton (draft)
+
+- **Chosen**: uv with a committed `uv.lock`; pydantic-settings for configuration;
+  structlog for logging (readable locally, JSON lines on staging and production, uvicorn
+  logs in the same format); mypy in strict mode; ruff with the security (`S`) rules.
+- **`GET /health`** is a liveness check only and does not query the database, so a
+  database outage does not make the platform restart a healthy process. A separate
+  readiness check can be added with staging (day 10) if needed.
+- **`DATABASE_URL`** is a secret value in settings, so the password never appears in logs or
+  error output. A test checks this.
+- **Pre-commit** lives at the repo root and runs ruff and mypy from `backend/` through uv,
+  plus a hook that refuses any `.env` file.
+- **Test client**: `httpx2`, because Starlette deprecated `httpx` for its test client.
+
 ## Open
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers
