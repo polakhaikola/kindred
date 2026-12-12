@@ -99,3 +99,6 @@ rejected. Mark drafts until Erlich confirms them.
 - **Folder**: the app lives in `mobile/`, as in CLAUDE.md. The tracker's day 1 task says
   `app/`; with expo-router, screens live in `mobile/src/app/`. The tracker was not changed.
 - **Kept from PR 5**: its icon, `app.json` colours and light theme, `AGENTS.md`.
+- **EAS project**: `@erlichbachman/kindred`, owned by the personal Expo account (not
+  `erlichbachmans-team`), matching store accounts in a personal name for the pilot.
+  Builds, signing credentials and the project ID belong to that account.
