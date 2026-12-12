@@ -64,3 +64,19 @@ rejected. Mark drafts until Erlich confirms them.
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers
   for 14 days; a company needs a D-U-N-S number).
+
+## 2026-12-12: First mobile screens (draft)
+
+- **Chosen**: Expo SDK 58 from `create-expo-app` (default template, demo files removed),
+  expo-router with `src/app/`. Classic `Tabs` (five tabs) and a root `Stack` that uses
+  `Stack.Protected` to show login when signed out. Icons from `@expo/vector-icons`.
+  Light theme only, colours from the clickable demo in `src/theme.ts`.
+- **Mock only**: login accepts any 6-digit code, data lives in `src/data/mock.ts`, and the
+  session is in memory. Nothing is stored on the phone, so no AsyncStorage question yet.
+- **Checks**: ESLint (`eslint-config-expo`), `tsc`, and Node's built-in test runner for
+  plain TypeScript helpers (no Jest yet). CI gets a `mobile` job; it is not a required check.
+- **Differs from the tracker**: the tracker puts "Hello Kindred" on day 5 and real screens
+  later. This slice jumps ahead with mock screens so they can be tried in Expo Go; backend
+  wiring still follows the tracker.
+- **Not yet**: `eas init` (Erlich runs it locally), swipe gestures on Discover, onboarding
+  chat with Kin, groups, chat and profile screens.
