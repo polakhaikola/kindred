@@ -31,7 +31,8 @@ export default function DiscoverScreen() {
   const [justSaidHi, setJustSaidHi] = useState<string | null>(null);
 
   const deck = useMemo(
-    () => people.filter((p) => fitsMode(p, mode) && !saidHi.includes(p.id) && !later.includes(p.id)),
+    () =>
+      people.filter((p) => fitsMode(p, mode) && !saidHi.includes(p.id) && !later.includes(p.id)),
     [mode, saidHi, later],
   );
   const card = deck[0];
@@ -53,13 +54,19 @@ export default function DiscoverScreen() {
 
         <View style={styles.chipRow}>
           {MODES.map((m) => (
-            <Chip key={m.key} label={m.label} selected={mode === m.key} onPress={() => setMode(m.key)} />
+            <Chip
+              key={m.key}
+              label={m.label}
+              selected={mode === m.key}
+              onPress={() => setMode(m.key)}
+            />
           ))}
         </View>
 
         {justSaidHi ? (
           <Text style={styles.toast} accessibilityLiveRegion="polite">
-            You said hi to {justSaidHi}. If they say hi back, you can chat and see each other&apos;s photos.
+            You said hi to {justSaidHi}. If they say hi back, you can chat and see each other&apos;s
+            photos.
           </Text>
         ) : null}
 
@@ -160,9 +167,20 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   card: { gap: space.lg, padding: space.xl },
-  why: { backgroundColor: colors.tealSoft, borderRadius: radius.md, padding: space.lg, gap: space.sm },
+  why: {
+    backgroundColor: colors.tealSoft,
+    borderRadius: radius.md,
+    padding: space.lg,
+    gap: space.sm,
+  },
   whyHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  whyKicker: { fontSize: 12, fontWeight: '800', color: colors.tealDark, textTransform: 'uppercase', letterSpacing: 0.6 },
+  whyKicker: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.tealDark,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   whyScore: { fontSize: font.small, fontWeight: '700', color: colors.tealDark },
   whyText: { fontSize: font.title, fontWeight: '600', color: colors.ink, lineHeight: 25 },
   rows: { gap: space.sm },

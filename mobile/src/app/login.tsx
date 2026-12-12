@@ -37,7 +37,10 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.logo}>
             <Text style={styles.logoText}>K</Text>
@@ -112,7 +115,8 @@ export default function LoginScreen() {
           )}
 
           <Text style={styles.footer}>
-            Only verified students from your university can see you. Dating is off unless you turn it on.
+            Only verified students from your university can see you. Dating is off unless you turn
+            it on.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -153,5 +157,11 @@ const styles = StyleSheet.create({
   help: { fontSize: font.small, color: colors.muted, lineHeight: 19 },
   helpError: { color: colors.accentDark },
   demo: { fontSize: font.small, color: colors.tealDark },
-  footer: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginTop: space.xl, lineHeight: 19 },
+  footer: {
+    fontSize: font.small,
+    color: colors.muted,
+    textAlign: 'center',
+    marginTop: space.xl,
+    lineHeight: 19,
+  },
 });

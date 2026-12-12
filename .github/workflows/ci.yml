@@ -102,8 +102,11 @@ jobs:
       - name: Install dependencies (must match package-lock.json)
         run: npm ci
 
-      - name: Lint (ESLint, Expo config)
-        run: npx expo lint
+      - name: Lint (ESLint + Prettier, zero warnings)
+        run: npm run lint
+
+      - name: Format check (Prettier)
+        run: npm run format:check
 
       - name: Type check (tsc)
         run: npm run typecheck

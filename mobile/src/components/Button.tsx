@@ -25,11 +25,14 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
         flex && { flex: 1 },
         off && styles.disabled,
         pressed && styles.pressed,
-      ]}>
+      ]}
+    >
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? colors.surface : colors.accent} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' ? styles.labelPrimary : styles.labelOther]}>
+        <Text
+          style={[styles.label, variant === 'primary' ? styles.labelPrimary : styles.labelOther]}
+        >
           {label}
         </Text>
       )}

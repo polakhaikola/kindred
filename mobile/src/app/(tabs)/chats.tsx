@@ -14,7 +14,8 @@ export default function ChatsScreen() {
     <ComingSoon
       title="Chats"
       icon="chatbubbles-outline"
-      text="Chat with Kin's icebreakers is coming next. Photos unlock once you've both said hi.">
+      text="Chat with Kin's icebreakers is coming next. Photos unlock once you've both said hi."
+    >
       {waiting.length > 0 ? (
         <View style={styles.list}>
           <Text style={styles.heading}>Waiting for them to say hi back</Text>

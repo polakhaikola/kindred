@@ -11,7 +11,8 @@ export function Chip({ label, selected = false, onPress }: Props) {
       accessibilityState={onPress ? { selected } : undefined}
       onPress={onPress}
       disabled={!onPress}
-      style={[styles.chip, selected && styles.selected]}>
+      style={[styles.chip, selected && styles.selected]}
+    >
       <Text style={[styles.label, selected && styles.labelSelected]}>{label}</Text>
     </Pressable>
   );

@@ -20,7 +20,11 @@ function greeting(now: Date): string {
 
 export default function TodayScreen() {
   const now = new Date();
-  const dateLabel = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateLabel = now.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
   const todaysMatches = people.slice(0, 3);
 
   const [answer, setAnswer] = useState('');
@@ -38,14 +42,19 @@ export default function TodayScreen() {
 
         <View>
           <SectionHeader title="Today's matches" note="New ones at 9 AM" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.matchRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.matchRow}
+          >
             {todaysMatches.map((p) => (
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${p.name}, ${p.matchPercent}% in sync. See why you match.`}
                 onPress={() => router.navigate('/discover')}
-                style={({ pressed }) => [styles.matchCard, pressed && { opacity: 0.85 }]}>
+                style={({ pressed }) => [styles.matchCard, pressed && { opacity: 0.85 }]}
+              >
                 <View style={styles.matchTop}>
                   <Avatar initials={p.initials} tint={p.tint} size={44} hidden />
                   <View style={styles.flex}>
@@ -118,7 +127,12 @@ export default function TodayScreen() {
           <Text style={styles.muted}>Just for you. Nobody else sees this.</Text>
           <View style={styles.chipRow}>
             {moods.map((m) => (
-              <Chip key={m.label} label={m.label} selected={mood === m.label} onPress={() => setMood(m.label)} />
+              <Chip
+                key={m.label}
+                label={m.label}
+                selected={mood === m.label}
+                onPress={() => setMood(m.label)}
+              />
             ))}
           </View>
           {moodReply ? <Text style={styles.kin}>{moodReply}</Text> : null}
@@ -162,12 +176,24 @@ const styles = StyleSheet.create({
   link: { fontSize: font.small, fontWeight: '700', color: colors.accent },
   stack: { gap: space.md },
   groupCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  badge: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badgeText: { fontSize: 12, fontWeight: '800' },
   groupName: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   groupMeta: { fontSize: font.small, color: colors.muted, marginTop: 2 },
   spots: { fontSize: 12, fontWeight: '700', color: colors.accentDark },
-  cardKicker: { fontSize: 12, fontWeight: '800', color: colors.teal, textTransform: 'uppercase', letterSpacing: 0.6 },
+  cardKicker: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.teal,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   cardTitle: { fontSize: font.title, fontWeight: '700', color: colors.ink, lineHeight: 24 },
   input: {
     minHeight: 48,

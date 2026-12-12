@@ -12,7 +12,8 @@ export default function ProfileScreen() {
     <ComingSoon
       title="Profile"
       icon="person-circle-outline"
-      text="Your tags, courses and mode toggles (friends, study, opt-in dating) are coming soon.">
+      text="Your tags, courses and mode toggles (friends, study, opt-in dating) are coming soon."
+    >
       <Text style={styles.email}>Signed in as {email}</Text>
       <Button label="Log out" variant="secondary" onPress={signOut} />
     </ComingSoon>
