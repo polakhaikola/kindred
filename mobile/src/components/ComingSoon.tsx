@@ -32,5 +32,11 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   title: { fontSize: font.heading, fontWeight: '800', color: colors.ink, marginTop: space.lg },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
-  text: { fontSize: font.body, color: colors.muted, textAlign: 'center', lineHeight: 22, maxWidth: 300 },
+  text: {
+    fontSize: font.body,
+    color: colors.muted,
+    textAlign: 'center',
+    lineHeight: 22,
+    maxWidth: 300,
+  },
 });

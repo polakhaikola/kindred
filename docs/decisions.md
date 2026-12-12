@@ -64,6 +64,8 @@ rejected. Mark drafts until Erlich confirms them.
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers
   for 14 days; a company needs a D-U-N-S number).
+- Android application ID (`android.package`) and iOS bundle identifier. They cannot be
+  changed after the store listing exists. Decide before the first store build (day 15).
 
 ## 2026-12-12: First mobile screens (draft)
 
@@ -80,3 +82,20 @@ rejected. Mark drafts until Erlich confirms them.
   wiring still follows the tracker.
 - **Not yet**: `eas init` (Erlich runs it locally), swipe gestures on Discover, onboarding
   chat with Kin, groups, chat and profile screens.
+
+## 2026-12-12: Mobile checks and development build (draft)
+
+- **Carried over** from the earlier day 5 skeleton (never merged) onto PR 5's screens.
+- **Strictness**: ESLint adds Prettier (single quotes, 100 columns, like the backend's
+  ruff) with zero warnings allowed, and blocks `console.log`, `==` and AsyncStorage imports.
+  TypeScript adds `noUncheckedIndexedAccess`, `noImplicitOverride` and
+  `noFallthroughCasesInSwitch`; PR 5's code already passed them. Prettier reformatted 12
+  files; a minified Android bundle built before and after is byte-identical.
+- **CI**: the `mobile` job runs `npm run lint` and `npm run format:check` in place of
+  `npx expo lint`. It is still not a required check.
+- **Development build**: `expo-dev-client` added; `eas.json` has `development` and
+  `preview` profiles that build APKs for direct install. `npx expo start` now targets the
+  development build; `npx expo start --go` still opens Expo Go.
+- **Folder**: the app lives in `mobile/`, as in CLAUDE.md. The tracker's day 1 task says
+  `app/`; with expo-router, screens live in `mobile/src/app/`. The tracker was not changed.
+- **Kept from PR 5**: its icon, `app.json` colours and light theme, `AGENTS.md`.

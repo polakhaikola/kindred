@@ -9,7 +9,9 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 function icon(name: IconName) {
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={typeof color === 'string' ? color : undefined} size={size} />;
+    return (
+      <Ionicons name={name} color={typeof color === 'string' ? color : undefined} size={size} />
+    );
   }
   return TabIcon;
 }
@@ -23,12 +25,25 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
         tabBarLabelStyle: { fontWeight: '600' },
-      }}>
+      }}
+    >
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sunny-outline') }} />
-      <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: icon('sparkles-outline') }} />
-      <Tabs.Screen name="groups" options={{ title: 'Groups', tabBarIcon: icon('people-outline') }} />
-      <Tabs.Screen name="chats" options={{ title: 'Chats', tabBarIcon: icon('chatbubbles-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline') }} />
+      <Tabs.Screen
+        name="discover"
+        options={{ title: 'Discover', tabBarIcon: icon('sparkles-outline') }}
+      />
+      <Tabs.Screen
+        name="groups"
+        options={{ title: 'Groups', tabBarIcon: icon('people-outline') }}
+      />
+      <Tabs.Screen
+        name="chats"
+        options={{ title: 'Chats', tabBarIcon: icon('chatbubbles-outline') }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline') }}
+      />
     </Tabs>
   );
 }

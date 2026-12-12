@@ -15,8 +15,12 @@ type Props = {
 export function Avatar({ initials, tint, size = 48, hidden = false }: Props) {
   return (
     <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: tint }]}
-      accessibilityLabel={hidden ? 'Photo hidden until you both say hi' : undefined}>
+      style={[
+        styles.circle,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: tint },
+      ]}
+      accessibilityLabel={hidden ? 'Photo hidden until you both say hi' : undefined}
+    >
       <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{initials}</Text>
       {hidden && (
         <View style={styles.lock}>

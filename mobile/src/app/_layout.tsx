@@ -12,7 +12,9 @@ function RootStack() {
   // Stack.Protected hides screens whose guard is false, so a signed-out student can only
   // reach the login screen, and a signed-in one never sees it.
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+    >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>

@@ -159,8 +159,15 @@ export const questionOfTheDay = "What's a small thing that made your week better
 
 export const moods: { label: string; reply: string }[] = [
   { label: 'Great', reply: 'Love that. Maybe share the good energy in the question of the day?' },
-  { label: 'Okay', reply: 'Okay is fine. The lo-fi meetup on Thursday is a low-effort way to unwind.' },
-  { label: 'Busy', reply: 'Midterm season is a lot. Your CSE 220 group meets today at 4 if a focused hour would help.' },
+  {
+    label: 'Okay',
+    reply: 'Okay is fine. The lo-fi meetup on Thursday is a low-effort way to unwind.',
+  },
+  {
+    label: 'Busy',
+    reply:
+      'Midterm season is a lot. Your CSE 220 group meets today at 4 if a focused hour would help.',
+  },
   {
     label: 'Stressed',
     reply:
@@ -168,7 +175,8 @@ export const moods: { label: string; reply: string }[] = [
   },
   {
     label: 'Lonely',
-    reply: "That's more common than people say, mid-semester. A small group where people are new too could help.",
+    reply:
+      "That's more common than people say, mid-semester. A small group where people are new too could help.",
   },
 ];
 
