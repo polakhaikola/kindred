@@ -68,9 +68,23 @@ Log with `structlog.get_logger()` and key-value pairs. Logs are readable text lo
 and JSON lines on staging and production. Never log emails, names, codes, tokens or chat
 text.
 
-## Database schema and migrations (day 6)
+## Database schema and migrations (days 6 and 7)
 
-Tables so far: `universities`, `users`, `profiles`, `consents` (models in `app/models/`).
+34 tables, models in `app/models/` grouped by area: users and profiles, tags, courses
+and schedules, onboarding, matching, chat, groups, moderation, dating, keys and data
+requests. Not yet: `profile_embeddings` (day 31+, once the embedding model is chosen) and
+the auth tables (days 8 and 9). See `docs/decisions.md` for why.
+
+Database rules the schema enforces, with tests in `tests/test_schema.py`:
+
+- Dating preferences live only in `dating_profiles`, as ciphertext; `user_modes` rejects
+  any dating preferences. Chat bodies and report evidence are ciphertext too.
+- Every foreign key has an index.
+- Deleting a user removes their own data (cascade) but keeps reports, evidence,
+  moderation actions, audit rows and data requests, with the link to the user set to NULL.
+- A migration creates each enum type once and drops it on downgrade. Autogenerate does
+  neither for shared enums (`match_mode`, `user_role`): fix those by hand.
+
 Schema changes always go in a **new** Alembic migration; never edit one that has run.
 
 ```bash
@@ -93,5 +107,5 @@ tests are skipped locally; CI sets `KINDRED_REQUIRE_DB=1`, so there they fail in
 
 ## Coming next, per the 30-day tracker
 
-- **Day 7**: migrations for the matching, chat, groups and moderation tables;
-  `dating_profiles` as a separate encrypted table; indexes on lookup columns.
+- **Day 8**: email one-time codes: `POST /auth/request-code` with the university domain
+  allowlist, hashed single-use codes that expire in 10 minutes, rate limits, Mailpit.
