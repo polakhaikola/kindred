@@ -44,6 +44,8 @@ jobs:
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://kindred:kindred-ci@localhost:5432/kindred_test
+      # Database tests fail (never skip) when Postgres is missing.
+      KINDRED_REQUIRE_DB: "1"
 
     steps:
       # Actions are pinned to full commit SHAs; the comment says which release.
@@ -79,6 +81,12 @@ jobs:
           psql -h localhost -U kindred -d kindred_test -v ON_ERROR_STOP=1 \
             -c "CREATE EXTENSION IF NOT EXISTS vector;" \
             -c "SELECT '[1,2]'::vector;"
+
+      - name: Migrations on an empty database, then models vs migrations, then seed
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run python -m app.seed
 
       - name: Tests (pytest)
         run: uv run pytest

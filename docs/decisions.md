@@ -103,3 +103,26 @@ rejected. Mark drafts until Erlich confirms them.
 - **EAS project**: `@erlichbachman/kindred`, owned by the personal Expo account (not
   `erlichbachmans-team`), matching store accounts in a personal name for the pilot.
   Builds, signing credentials and the project ID belong to that account.
+
+## 2026-12-13: First models and migration (draft)
+
+- **Tables**: `universities`, `users`, `profiles`, `consents`, from the schema plan with the
+  security plan's changes applied where they are about these tables.
+- **18+ confirmation**: `consents.confirmed_18_plus`, required by a check constraint on the
+  `core` consent, as CLAUDE.md says. Erlich chose this over the security plan's
+  `users.birth_year` and `users.is_adult`; no birth year is stored. The security plan
+  still lists those columns and should be updated.
+- **`consents`**: purposes `core`, `llm_onboarding`, `dating`, `analytics`. A grant is a new
+  row and withdrawal sets `withdrawn_at`, so history is kept; one active grant per user and
+  purpose. Rows are deleted with the user (cascade). Open: whether the PDPA rules, once
+  issued, require keeping proof of consent after account deletion.
+- **`profiles`**: Big Five columns nullable (skipped is NULL, per CLAUDE.md; the schema
+  sketch had them required), each limited to 4 to 20. `photo_key` and `photo_blur_key`
+  replace `photo_url` (security plan: private storage keys, never public URLs).
+- **`users`**: email is `citext`, unique regardless of case. `deleted_at` added (security
+  plan). The plan's lookup hash for email is left for later.
+- **Pilot university**: AIUB, `student.aiub.edu`, Dhaka, inserted by `app/seed.py`. The
+  domain match is exact; other AIUB domains are not allowed unless added.
+- **Migration** creates the `citext` and `vector` extensions and drops them, and the enum
+  types, on downgrade. CI runs `alembic upgrade head`, `alembic check` and the seed on an
+  empty database, and the tests downgrade to empty and upgrade again.
