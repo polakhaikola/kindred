@@ -64,8 +64,9 @@ rejected. Mark drafts until Erlich confirms them.
 
 - Store accounts in a personal name or a company (Google personal accounts need 12 testers
   for 14 days; a company needs a D-U-N-S number).
-- Android application ID (`android.package`) and iOS bundle identifier. They cannot be
-  changed after the store listing exists. Decide before the first store build (day 15).
+- Android application ID: `com.erlichbachman.kindred` is used for the development build
+  (2026-12-13). Confirm it, and choose the iOS bundle identifier, before the first store
+  build (day 15); neither can change once the store listing exists.
 
 ## 2026-12-12: First mobile screens (draft)
 
