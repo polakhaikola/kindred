@@ -126,3 +126,51 @@ rejected. Mark drafts until Erlich confirms them.
 - **Migration** creates the `citext` and `vector` extensions and drops them, and the enum
   types, on downgrade. CI runs `alembic upgrade head`, `alembic check` and the seed on an
   empty database, and the tests downgrade to empty and upgrade again.
+
+## 2026-12-13: Rest of the schema (draft)
+
+- **Scope (Erlich)**: 30 new tables in one migration: the schema plan's remaining
+  profile, matching, chat, groups and moderation tables, plus the security plan's
+  `dating_profiles`, `user_keys`, `report_evidence`, `moderator_scopes`,
+  `banned_identities` and `data_requests`. 34 tables in all.
+- **Not yet (Erlich)**: `profile_embeddings` waits until embeddings are built (day 31+),
+  when the model, and so the vector size, is known; the schema plan's `vector(768)` was a
+  placeholder. Auth tables (`email_verifications`, `sessions`, `webauthn_credentials`)
+  come with the auth code on days 8 and 9.
+- **`feedback_events` (Erlich)**: a plain table with an index on `created_at`, not
+  partitioned by month as both plans say. Alembic's autogenerate and `alembic check` do
+  not handle partitions. 90-day retention will be a delete job; partition later in a new
+  migration if volume needs it.
+- **Account deletion (Erlich)**: the user's own data cascades (modes, tags, schedule,
+  onboarding, dating profile, keys, blocks, memberships, direct chats and their messages).
+  Safety and compliance records (`reports`, `report_evidence`, `moderation_actions`,
+  `audit_log`, `data_requests`) are kept, with every link to the account set to NULL, so
+  deleting an account cannot erase reports against it.
+- **Dating data**: only in `dating_profiles`, as `prefs_ciphertext` plus a keyed-hash
+  `match_bucket` for filtering. A check constraint stops `user_modes` from holding any
+  dating preferences, and groups cannot use dating mode.
+- **Ciphertext columns**: `messages.body_ciphertext`, `dating_profiles.prefs_ciphertext`
+  and `report_evidence.snapshot_ciphertext`, each with `key_version`. No encryption code
+  yet; it comes with the features that write these tables.
+- **Smaller choices, to confirm**:
+  - `user_keys` is keyed by `(user_id, version)`, not `user_id` alone as in the security
+    plan, so a data key can be rotated; `key_version` elsewhere points at it.
+  - `report_evidence` should be encrypted with a service key, not the user's key, so
+    crypto-shredding a user does not destroy evidence during the 2-year retention.
+  - Kin's messages (no sender): which key encrypts them is open.
+  - A sender's messages in group chats are deleted with their account.
+  - `enrollments` has `term` in its primary key, so a retake is a new row.
+  - `reports` gains `closed_at` (start of the 2-year retention clock). The security plan's
+    `reporter_visible` is left out until its meaning is settled.
+  - `daily_answers.visibility` has only `connections` for the pilot (security plan).
+  - `schedule_slots.weekday` uses 0 = Monday, as in Python's `date.weekday()`.
+- **Indexes**: every foreign key has an index whose leading columns are the key (a
+  primary key or unique constraint counts); a test checks this in the catalog.
+- **Enums**: the migration creates each new enum type once (`match_mode` is shared by
+  five tables, `user_role` exists since day 6) and drops them on downgrade.
+- **Not yet**: Postgres row-level security and the separate database roles from the
+  security plan. The tracker has no day for them yet; staging (day 10) is the natural
+  place. `role_permissions` has no rows yet.
+- **Plan updates needed**: the schema plan (dating data, `photo_key`, `body_ciphertext`,
+  partitioning, embeddings) and the security plan (`user_keys` key, evidence key,
+  `closed_at`) should be updated to match.

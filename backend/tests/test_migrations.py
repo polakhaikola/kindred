@@ -1,12 +1,20 @@
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, text
+from sqlalchemy import Enum as SAEnum
 
 from app.models import Base
 from tests.conftest import run_alembic
 
-APP_TABLES = {"universities", "users", "profiles", "consents"}
-APP_ENUMS = {"user_role", "user_status", "consent_purpose"}
+# Every model's table and enum type; test_migrations_match_models checks they agree
+# column by column with what the migrations build.
+APP_TABLES = set(Base.metadata.tables)
+APP_ENUMS = {
+    col.type.name
+    for table in Base.metadata.tables.values()
+    for col in table.columns
+    if isinstance(col.type, SAEnum) and col.type.name
+}
 
 
 def _tables(engine: Engine) -> set[str]:
@@ -18,6 +26,14 @@ def _tables(engine: Engine) -> set[str]:
 def _enums(engine: Engine) -> set[str]:
     with engine.connect() as conn:
         return {r[0] for r in conn.execute(text("SELECT typname FROM pg_type WHERE typtype = 'e'"))}
+
+
+def test_expected_counts() -> None:
+    # 4 tables from day 6 + 30 from day 7 (profile_embeddings waits for embeddings, day 31+;
+    # auth tables come with days 8 and 9).
+    assert len(APP_TABLES) == 34
+    assert "dating_profiles" in APP_TABLES
+    assert len(APP_ENUMS) == 21
 
 
 def test_upgrade_head_creates_schema(db_engine: Engine) -> None:
