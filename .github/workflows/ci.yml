@@ -40,12 +40,26 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        # Same image as backend/docker-compose.yml; rate-limit tests use it.
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://kindred:kindred-ci@localhost:5432/kindred_test
       # Database tests fail (never skip) when Postgres is missing.
       KINDRED_REQUIRE_DB: "1"
+      REDIS_URL: redis://localhost:6379/0
+      KINDRED_REQUIRE_REDIS: "1"
+      # CI-only throwaway key for a job that holds no real data.
+      AUTH_HMAC_KEY: ci-only-hmac-key-not-a-secret-0123456789
 
     steps:
       # Actions are pinned to full commit SHAs; the comment says which release.

@@ -174,3 +174,36 @@ rejected. Mark drafts until Erlich confirms them.
 - **Plan updates needed**: the schema plan (dating data, `photo_key`, `body_ciphertext`,
   partitioning, embeddings) and the security plan (`user_keys` key, evidence key,
   `closed_at`) should be updated to match.
+
+## 2026-12-17: Email one-time codes (draft)
+
+- **Rate limits in Redis (Erlich)**, as the security plan says: Redis 7.4 in
+  `docker-compose.yml` and as a CI service. Fixed windows: one code a minute and 5 an
+  hour per email, 60 an hour per IP. The IP limit is generous because many students share
+  one campus Wi-Fi address; tune it in the pilot. Redis keys hold only keyed hashes of the
+  email or IP and expire with their window. If Redis is down, the endpoint answers 503
+  (fails closed). Tests use fakeredis, plus one test against the real CI server.
+- **Hashing**: codes and emails are stored as HMAC-SHA256 keyed with a new secret,
+  `AUTH_HMAC_KEY` (at least 32 characters), not a plain hash: a 6-digit code has only a
+  million values, so a plain hash in a stolen database could be reversed in seconds. The
+  code hash is bound to the email, so a code only works for its own address. The email
+  hash is the same function planned for `banned_identities.email_hmac`.
+- **`email_verifications`**: as in the security plan (`email_hash`, `code_hash`,
+  `attempts`, `expires_at`, `consumed_at`) plus `created_at`; not linked to `users`,
+  because the code is asked for before the account exists. A new code marks older
+  unused ones as consumed.
+- **Allowlist**: the part after `@` must equal a university's `email_domain` exactly
+  (no subdomains). Non-university emails get 422 `not_university_email`; the domain list
+  is not secret, and the answer says nothing about whether an account exists.
+- **Verification**: `check_code` (service only) covers wrong, expired, reused and
+  locked codes, with a row lock so two parallel tries cannot both succeed. The endpoint
+  that uses it, and the tokens, are day 9.
+- **Email**: plain SMTP through a small `EmailSender` interface. Locally Mailpit
+  (v1.21) catches everything. The code is in the body only, not the subject, so it does
+  not show in lock-screen previews. Staging and production need a real provider with TLS
+  (day 10).
+- **Not yet**: the IP comes from the socket; behind the staging proxy it must come from a
+  trusted forwarded header (day 10). Old `email_verifications` rows are not cleaned up
+  yet. Banned emails are not checked yet (`banned_identities` is empty until moderation
+  exists). Codes typed in Bengali digits are refused; the app should use a numeric
+  keypad.

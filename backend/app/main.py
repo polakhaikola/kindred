@@ -3,7 +3,7 @@
 import structlog
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import auth, health
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 
@@ -19,7 +19,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None if settings.app_env == "production" else "/docs",
         redoc_url=None,
     )
+    app.state.settings = settings
     app.include_router(health.router)
+    app.include_router(auth.router)
 
     structlog.get_logger(__name__).info("app_created", app_env=settings.app_env)
     return app

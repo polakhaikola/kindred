@@ -1,6 +1,7 @@
 """SQLAlchemy models. Import every model here so Alembic sees it in Base.metadata."""
 
 from app.models.access import RolePermission
+from app.models.auth import EmailVerification
 from app.models.base import Base
 from app.models.chat import Conversation, ConversationKind, ConversationMember, Message, MessageKind
 from app.models.consent import Consent, ConsentPurpose
@@ -68,6 +69,7 @@ __all__ = [
     "DataRequestKind",
     "DataRequestStatus",
     "DatingProfile",
+    "EmailVerification",
     "Enrollment",
     "FeedbackEvent",
     "FeedbackType",

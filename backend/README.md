@@ -105,7 +105,28 @@ yours with `_test` added (`kindred_test`), created on first run and wiped at the
 each run. Your development database is never touched. Without a reachable Postgres these
 tests are skipped locally; CI sets `KINDRED_REQUIRE_DB=1`, so there they fail instead.
 
+## Sign-in codes (day 8)
+
+`POST /auth/request-code` with `{"email": "..."}` emails a 6-digit code to a university
+address (exact domain match against `universities.email_domain`). Verifying it, and the
+sessions that follow, are day 9 (`app/services/otp.py` already has `check_code`).
+
+- Codes expire in 10 minutes, allow 5 tries and work once; a new code replaces the old.
+- Codes and emails are stored only as HMAC-SHA256 hashes keyed with `AUTH_HMAC_KEY`.
+  Never log either: tests check the log output.
+- Rate limits in Redis: one code a minute and 5 an hour per email, 60 an hour per IP.
+  If Redis is down the endpoint answers 503 (fails closed).
+- Locally, every email lands in Mailpit, never a real inbox:
+
+```bash
+docker compose up -d                       # Postgres, Redis and Mailpit
+uv run uvicorn app.main:create_app --factory --reload
+curl -X POST localhost:8000/auth/request-code \
+  -H 'content-type: application/json' -d '{"email": "test@student.aiub.edu"}'
+# then open http://localhost:8025 to read the code
+```
+
 ## Coming next, per the 30-day tracker
 
-- **Day 8**: email one-time codes: `POST /auth/request-code` with the university domain
-  allowlist, hashed single-use codes that expire in 10 minutes, rate limits, Mailpit.
+- **Day 9**: `POST /auth/verify` with a short-lived access token and rotating refresh
+  tokens (stored hashed), logout, `GET /me`, and the store-reviewer test account.

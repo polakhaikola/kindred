@@ -6,6 +6,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from redis import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import OperationalError
@@ -15,6 +17,8 @@ from app.core.config import Settings
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+# Test-only key; never used outside tests.
+TEST_HMAC_KEY = "test-only-hmac-key-0123456789abcdef"
 
 
 @pytest.fixture
@@ -24,6 +28,7 @@ def settings() -> Settings:
         _env_file=None,
         app_env="test",
         database_url="postgresql+psycopg://test:test@localhost:5432/kindred_test",  # type: ignore[arg-type]
+        auth_hmac_key=TEST_HMAC_KEY,  # type: ignore[arg-type]
     )
 
 
@@ -109,3 +114,26 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
         finally:
             session.close()
             outer.rollback()
+
+
+# --- Redis ------------------------------------------------------------------------
+#
+# Most tests use fakeredis (in-process). real_redis talks to the server at REDIS_URL:
+# skipped locally when none is running, a failure when KINDRED_REQUIRE_REDIS=1 (CI).
+
+
+@pytest.fixture
+def real_redis() -> Iterator[Redis]:
+    url = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    client = Redis.from_url(url, socket_connect_timeout=2)
+    try:
+        client.ping()
+    except RedisError as exc:
+        if os.environ.get("KINDRED_REQUIRE_REDIS") == "1":
+            raise
+        pytest.skip(f"Redis not reachable: {type(exc).__name__}")
+    # A separate key prefix; tests only delete their own keys.
+    yield client
+    for key in client.scan_iter("rl:test-*"):
+        client.delete(key)
+    client.close()
