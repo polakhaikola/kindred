@@ -12,10 +12,13 @@ dependencies = [
     "sqlalchemy>=2.0",
     "alembic>=1.20.1",
     "psycopg[binary]>=3.2",
+    "redis>=5.2",
+    "email-validator>=2.2",
 ]
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.26",
     "httpx2>=2.18.1",
     "mypy>=1.13",
     "pre-commit>=4.0",

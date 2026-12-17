@@ -1,4 +1,4 @@
-# Local development services for the Kindred backend.
+# Local development services for the Kindred backend: Postgres, Redis, Mailpit.
 # Usage (from backend/):  cp .env.example .env  &&  docker compose up -d
 # Local only: staging and production use managed Postgres (day 10).
 
@@ -25,6 +25,27 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  redis:
+    # Rate-limit counters (day 8). Nothing durable: no volume, counters expire anyway.
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    # Catches every email the backend sends locally; nothing leaves your machine.
+    # Inbox: http://localhost:8025   SMTP: localhost:1025
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:
