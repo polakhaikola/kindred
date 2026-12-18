@@ -246,3 +246,42 @@ rejected. Mark drafts until Erlich confirms them.
   socket until day 10 adds the trusted proxy header. Expired `sessions` rows are not
   cleaned up yet.
 - **Plan update needed**: add `expires_at` to `sessions` in the security plan.
+
+## 2026-12-18: Staging and the week 2 review (draft)
+
+- **Host (Erlich)**: Render, Singapore region: a Docker web service, managed Postgres 16
+  (pgvector) and Render Key Value, all described in `render.yaml` and reachable only over
+  Render's private network. Chosen over Fly.io, Google Cloud and AWS for the least setup
+  for one developer; everything is Docker, so moving later is straightforward. The
+  security plan names RDS or Cloud SQL "or similar"; production hosting is decided before
+  the pilot, together with KMS for envelope encryption.
+- **Deploying (Erlich)**: Claude prepares the files and checks; Erlich creates the
+  account and applies the Blueprint. Render generates staging's `AUTH_HMAC_KEY` and
+  `JWT_SECRET`, so no secret passes through chat or the repo.
+- **Plans**: web service and Key Value on the free plan; Postgres on the smallest paid
+  plan, because a free database is deleted after 30 days. The free web service sleeps
+  when idle, which is fine for staging.
+- **Migrations at start**: `start.sh` runs `alembic upgrade head` and the seed before
+  uvicorn, because Render's pre-deploy command needs a paid web service. This is safe with
+  one instance; with several, move it to a pre-deploy step or CI.
+- **Deploy trigger**: `main` only, after CI passes (`autoDeployTrigger: checksPass`).
+- **Client IP**: new `FORWARDED_HOPS` setting (0 locally, 1 on Render): the Nth
+  `X-Forwarded-For` entry from the right, so a client cannot forge its address by adding
+  entries. Render's docs do not describe its header; confirm on day 12 from
+  `sessions.ip_prefix`. uvicorn's own proxy handling is off.
+- **TLS to the database**: `DATABASE_SSLMODE=require` (added to `DATABASE_URL` unless it
+  already sets sslmode). Render's internal certificate is self-signed, so the link is
+  encrypted but the server is not verified. Redis stays plain `redis://` on the private
+  network for staging; it holds only expiring counters keyed by hashes.
+- **Email (Erlich)**: none on staging until day 12. `/auth/request-code` answers 503
+  there until then.
+- **Staging data**: fake accounts plus the developer's own, which day 12 needs to sign in
+  from the phone. No student pilot data, ever.
+- **Review fixes** (`docs/security-review.md`): `/openapi.json` is now off in production
+  like `/docs`; every response carries `Cache-Control: no-store` and basic security
+  headers, plus HSTS on staging and production; a log processor redacts known sensitive
+  keys; the container runs as a non-root user.
+- **Before the pilot** (from the review): passkeys, the known-device check, separate
+  database roles for the app and migrations, Redis TLS, log retention and alerting, and a
+  CAPTCHA after repeated failures each need a tracker day.
+- **Repo setting to change**: require the `mobile` CI check on `main`, not only `backend`.

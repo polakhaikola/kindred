@@ -11,16 +11,44 @@ chat text: see the privacy rules in CLAUDE.md.
 
 import logging
 import sys
+from collections.abc import MutableMapping
+from typing import Any
 
 import structlog
 from structlog.types import Processor
 
 from app.core.config import Settings
 
+# Safety net (security plan): values under these keys are replaced before any line is
+# written, in case one is ever logged by mistake. Logging them is still a bug.
+SENSITIVE_KEYS = frozenset(
+    {
+        "access_token",
+        "authorization",
+        "code",
+        "cookie",
+        "email",
+        "password",
+        "refresh_token",
+        "reviewer_code",
+        "token",
+    }
+)
+REDACTED = "[redacted]"
+
+
+def redact_sensitive(
+    _logger: object, _method: str, event: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    for key in event.keys() & SENSITIVE_KEYS:
+        event[key] = REDACTED
+    return event
+
 
 def configure_logging(settings: Settings) -> None:
     shared: list[Processor] = [
         structlog.contextvars.merge_contextvars,
+        redact_sensitive,
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
         structlog.processors.TimeStamper(fmt="iso", utc=True),

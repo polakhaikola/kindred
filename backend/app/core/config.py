@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import make_url
 
 
 class Settings(BaseSettings):
@@ -23,7 +24,11 @@ class Settings(BaseSettings):
 
     # Secret because the URL contains the database password: it never appears in
     # repr(), logs or error messages. Read it with .get_secret_value().
+    # Hosts such as Render hand out postgres:// or postgresql:// URLs; they are rewritten to
+    # use the psycopg driver. With database_sslmode set, sslmode is added unless present.
     database_url: SecretStr
+    # "require" on staging and production: TLS between the API and Postgres (security plan).
+    database_sslmode: Literal["disable", "prefer", "require"] | None = None
 
     # Redis holds rate-limit counters (day 8). Secret because the URL can hold a password.
     redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
@@ -44,11 +49,26 @@ class Settings(BaseSettings):
     reviewer_email: str | None = None
     reviewer_code: SecretStr | None = None
 
+    # How many proxies in front of the app append to X-Forwarded-For. 0 (local): use the
+    # socket address. 1 behind one trusted proxy (Render): use the last entry, the address
+    # that proxy saw. Entries further left are set by the client and can be forged.
+    forwarded_hops: int = Field(default=0, ge=0, le=3)
+
     # Outgoing email. Locally this is Mailpit (docker compose); see http://localhost:8025.
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_starttls: bool = False
     email_from: str = "Kindred <no-reply@kindred.local>"
+
+    @model_validator(mode="after")
+    def _normalize_database_url(self) -> "Settings":
+        url = make_url(self.database_url.get_secret_value())
+        if url.drivername in ("postgres", "postgresql"):
+            url = url.set(drivername="postgresql+psycopg")
+        if self.database_sslmode and "sslmode" not in url.query:
+            url = url.update_query_dict({"sslmode": self.database_sslmode})
+        self.database_url = SecretStr(url.render_as_string(hide_password=False))
+        return self
 
     @model_validator(mode="after")
     def _check_reviewer_login(self) -> "Settings":
