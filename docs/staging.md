@@ -13,7 +13,7 @@ anywhere else.
 | Piece | Render name | Plan | Notes |
 |---|---|---|---|
 | API (Docker, `backend/Dockerfile`) | `kindred-api-staging` | free | sleeps after 15 idle minutes; the first request then takes about a minute |
-| Postgres 16 | `kindred-staging-db` | smallest paid | the free plan expires after 30 days; private network only |
+| Postgres 16 | `kindred-staging-db` | free | **deleted after 30 days** (see below); 1 GB, no backups; private network only |
 | Key Value (Redis) | `kindred-staging-redis` | free | private network only; `noeviction`, so a full store fails closed |
 
 Each start runs `alembic upgrade head`, then `python -m app.seed` (the AIUB domain), then
@@ -25,7 +25,7 @@ uvicorn (`backend/start.sh`). Render deploys `main` only after CI passes.
    `kindred` repository only.
 2. In the dashboard: **New → Blueprint**, pick the repository and branch `main`. Render
    reads `render.yaml` and lists the three resources. **Check the price shown** before
-   applying; only the database is paid.
+   applying: all three are free, so it should be $0.
 3. Click **Apply**. Render creates the database and Key Value, generates `AUTH_HMAC_KEY`
    and `JWT_SECRET` (you never see or copy them), builds the image and starts it.
 4. When the deploy shows **Live**, copy the service URL (for example
@@ -33,9 +33,45 @@ uvicorn (`backend/start.sh`). Render deploys `main` only after CI passes.
    checks below.
 5. Open `<URL>/health` on your phone, on mobile data and on Wi-Fi. It should show
    `{"status":"ok"}`, with a padlock in the browser. That is the tracker's "done when".
+6. Put a reminder in your calendar for 25 days after the database's creation date (shown
+   on its **Info** page), to recreate it before it expires (below).
 
 If the first build fails on `CREATE EXTENSION vector`, run `CREATE EXTENSION vector;` once
 with the PSQL command from the database's **Info** page, then redeploy.
+
+## When the free database expires
+
+Render's free Postgres is for trying things out, not for keeping data:
+
+- **Day 30** after creation it **expires**: the API can no longer reach it, so `/health`
+  and every request that uses the database fail. Render emails before this happens.
+- **Day 44** (after a 14-day grace period) Render **deletes it with all its data**, unless
+  it is upgraded to a paid plan. Free databases have no backups.
+- Only **one** free database can be active per Render workspace, so the old one must be
+  deleted before a new free one can be created.
+
+Staging holds fake data only, so losing it is fine: recreate it and the app rebuilds the
+schema and seed on its next start. Do this before day 30, or as soon as it has expired:
+
+1. In the dashboard, open `kindred-staging-db` → **Settings** → **Delete Database**.
+   (Upgrading instead keeps the data, but then it is paid.)
+2. Open the Blueprint (**Blueprints** → the Kindred one) and click **Manual Sync**. The
+   database is still in `render.yaml`, so Render should offer to create it again; check
+   the price shows $0 and apply. The service's `DATABASE_URL` comes from `fromDatabase`, so
+   it points at the new database without being copied.
+3. If the sync does not offer the database, create it by hand: **New → Postgres**, name
+   `kindred-staging-db`, region Singapore, PostgreSQL 16, plan **Free**. Then on
+   `kindred-api-staging` → **Environment**, set `DATABASE_URL` to the new database's
+   **Internal Database URL** and save. Sync the Blueprint afterwards so it links the
+   database again.
+4. Redeploy `kindred-api-staging` (**Manual Deploy → Deploy latest commit**) if it did not
+   redeploy by itself. `start.sh` runs the migrations and the seed on the empty database.
+   If it fails on `CREATE EXTENSION vector`, use the fix above.
+5. Open `<URL>/health`, ask Claude to run the smoke checks, and set the calendar reminder
+   for the new database's creation date + 25 days.
+
+Test accounts, sessions and anything else in the old database are gone; sign in again.
+Rate-limit counters live in Key Value and are not affected.
 
 ## Smoke checks (Claude runs these with the URL)
 
