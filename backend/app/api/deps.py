@@ -27,9 +27,19 @@ def email_sender(request: Request) -> EmailSender:
 
 
 def client_ip(request: Request) -> str:
-    # From the socket. Behind the staging proxy this must come from a trusted
-    # forwarded header instead (day 10).
-    return request.client.host if request.client else "unknown"
+    """The caller's address, for rate limits and the session's IP prefix.
+
+    Behind N trusted proxies (FORWARDED_HOPS) it is the Nth entry from the right of
+    X-Forwarded-For: each proxy appends the address it saw, so the client can only forge
+    entries further left. With no header, or too few entries, the socket address is used.
+    """
+    socket_ip = request.client.host if request.client else "unknown"
+    hops = app_settings(request).forwarded_hops
+    if hops == 0:
+        return socket_ip
+    entries = [e.strip() for e in request.headers.get("x-forwarded-for", "").split(",")]
+    entries = [e for e in entries if e]
+    return entries[-hops] if len(entries) >= hops else socket_ip
 
 
 @dataclass(frozen=True)

@@ -154,7 +154,23 @@ university domain) signs in with the fixed 6-digit `REVIEWER_CODE`; no code is e
 it, and no other address can use that code. Every reviewer sign-in logs a
 `reviewer_login` warning. Keep the flag off except while a review runs.
 
+## Staging and the container (day 10)
+
+Staging runs on Render from `render.yaml` at the repo root; setup and smoke checks are in
+[`docs/staging.md`](../docs/staging.md). The image is built from `backend/Dockerfile`, runs
+as a non-root user, and starts with `start.sh` (migrate, seed, serve).
+
+- `DATABASE_URL` may be `postgres://` or `postgresql://`; the app switches it to psycopg.
+  `DATABASE_SSLMODE=require` adds TLS on staging and production.
+- `FORWARDED_HOPS` (0 locally, 1 on Render) tells the app how many proxies append to
+  `X-Forwarded-For`, for rate limits and session IP prefixes.
+- Every response has `Cache-Control: no-store`; staging and production add HSTS.
+  Production serves neither `/docs` nor `/openapi.json`.
+- The sign-in security review against the plan is in
+  [`docs/security-review.md`](../docs/security-review.md).
+
 ## Coming next, per the 30-day tracker
 
-- **Day 10 (review day)**: check auth against the security plan line by line, deploy
-  staging with managed Postgres and HTTPS, and write decision notes.
+- **Day 11**: generate TypeScript types from the OpenAPI schema, an API client with
+  timeouts, tokens in `expo-secure-store`, and staging and production settings per build
+  profile.

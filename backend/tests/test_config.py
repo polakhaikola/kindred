@@ -117,3 +117,45 @@ def test_reviewer_email_is_normalized(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REVIEWER_EMAIL", " Reviewer@Student.Example.EDU ")
     monkeypatch.setenv("REVIEWER_CODE", "246810")
     assert Settings(_env_file=None).reviewer_email == "reviewer@student.example.edu"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "postgres://u:p@db.internal:5432/kindred",  # what Render hands out
+        "postgresql://u:p@db.internal:5432/kindred",
+        "postgresql+psycopg://u:p@db.internal:5432/kindred",
+    ],
+)
+def test_database_url_uses_the_psycopg_driver(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
+    monkeypatch.setenv("DATABASE_URL", raw)
+    url = Settings(_env_file=None).database_url.get_secret_value()
+    assert url == "postgresql+psycopg://u:p@db.internal:5432/kindred"
+
+
+def test_database_sslmode_is_added(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db.internal:5432/kindred")
+    monkeypatch.setenv("DATABASE_SSLMODE", "require")
+    url = Settings(_env_file=None).database_url.get_secret_value()
+    assert url == "postgresql+psycopg://u:p@db.internal:5432/kindred?sslmode=require"
+
+
+def test_database_sslmode_in_the_url_wins(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db/kindred?sslmode=verify-full")
+    monkeypatch.setenv("DATABASE_SSLMODE", "require")
+    assert Settings(_env_file=None).database_url.get_secret_value().endswith("verify-full")
+
+
+def test_database_password_stays_hidden_after_rewriting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:s3cret-pw@db/kindred")
+    s = Settings(_env_file=None)
+    assert "s3cret-pw" not in repr(s)
+    assert "s3cret-pw" in s.database_url.get_secret_value()
+
+
+@pytest.mark.parametrize("hops", ["-1", "4"])
+def test_forwarded_hops_is_bounded(monkeypatch: pytest.MonkeyPatch, hops: str) -> None:
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("FORWARDED_HOPS", hops)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
