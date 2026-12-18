@@ -18,7 +18,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="Kindred API",
         version="0.1.0",
         # API docs and the schema only outside production (security plan, API8). The app's
-        # TypeScript types are generated from a local or staging server.
+        # TypeScript types come from the committed schema file instead (app/openapi.py).
         docs_url=None if settings.app_env == "production" else "/docs",
         openapi_url=None if settings.app_env == "production" else "/openapi.json",
         redoc_url=None,

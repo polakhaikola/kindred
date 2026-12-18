@@ -2,13 +2,16 @@
 
 React Native + Expo (SDK 58, TypeScript, expo-router). Built with EAS in the cloud.
 
-This first slice has **mock data only** and no backend calls:
+Screens still show **mock data**. The only backend call so far is the health check on the
+Profile tab (day 11); real sign-in arrives on day 12.
 
 - **Login**: university email, then a 6-digit code. No email is sent yet; any 6 digits work.
 - **Today**: today's matches, groups for you, question of the day, private mood check-in.
 - **Discover**: one card at a time that leads with "why you match". Photos stay hidden.
   "Say hi" or "Maybe later" (never "reject"), filter by friends or study partners.
-- **Groups, Chats, Profile**: placeholders for the next slices. Profile has "Log out".
+- **Groups, Chats, Profile**: placeholders for the next slices. Profile has "Log out" and
+  a **Server** card: it calls the backend's `/health` and shows the result, the
+  environment and the host.
 
 ## Run it on your phone
 
@@ -42,7 +45,8 @@ npm run check         # everything below, in order
 npm run lint          # ESLint (Expo rules + Prettier), fails on any warning
 npm run typecheck     # TypeScript, strict + noUncheckedIndexedAccess
 npm run format:check  # Prettier (npm run format fixes it)
-npm test              # small unit tests (Node's built-in test runner)
+npm run api:types:check  # generated API types match src/api/openapi.json
+npm test              # unit tests (Node's built-in test runner), src/**/*.test.ts
 ```
 
 Lint also blocks `console.log` (use `console.warn`/`console.error` until the scrubbed
@@ -62,7 +66,9 @@ also needs a new development build.
 | `src/app/(tabs)/`       | The five tabs: Today (`index`), Discover, Groups, Chats, Profile. |
 | `src/components/`       | Shared pieces: Button, Card, Chip, Avatar.                        |
 | `src/data/mock.ts`      | Made-up people and groups. Replaced by the API later.             |
-| `src/lib/session.tsx`   | In-memory "signed in" state. Nothing saved on the phone.          |
+| `src/lib/session.tsx`   | In-memory "signed in" state (real tokens wired in on day 12).     |
+| `src/api/`              | API client, generated types, token storage (see below).           |
+| `src/config/`           | Which backend this build talks to.                                |
 | `src/lib/validation.ts` | University email and code checks (and their tests).               |
 | `src/theme.ts`          | Colours, spacing, font sizes from the demo.                       |
 
@@ -95,7 +101,50 @@ Rebuild only when native code or `app.json` changes; JavaScript changes reload l
 Profiles are in `eas.json`: `development` (dev client, APK), `preview` (internal APK
 without the dev client) and `production` (store builds, later).
 
-## Later
+## Talking to the backend (day 11)
 
-- Real sign-in: tokens in `expo-secure-store`, never AsyncStorage.
-- API types generated from the backend's OpenAPI schema, never hand-written.
+```ts
+import { api, errorMessage } from '@/api';
+
+const me = await api?.get('/me'); // typed from the backend's schema
+await api?.post('/auth/request-code', { email }); // body checked by TypeScript too
+```
+
+`api` is `null` only when the build's settings are broken (the Server card says why).
+
+- **Types are generated, never hand-written.** `src/api/schema.d.ts` comes from
+  `src/api/openapi.json`, which the backend writes. After a backend change: in `backend/`
+  run `uv run python -m app.openapi`, then here `npm run api:types`, and commit both. CI
+  fails if either is stale. Name a type in `src/api/types.ts` (as an alias of the
+  generated one) when a screen needs it.
+- **Errors**: every failure is an `ApiError` with a `kind` (`network`, `timeout`,
+  `cancelled`, `http`, `bad_response`), the HTTP `status` and the backend's `code`.
+  `errorMessage(error)` turns it into a sentence for the screen.
+- **Timeouts**: 15 seconds by default; pass `{ timeoutMs }` to change it, and `{ signal }`
+  to cancel when a screen closes.
+- **Tokens** live in `expo-secure-store` (Keychain / Keystore), never AsyncStorage. The
+  client sends the access token, and on a 401 refreshes once and retries.
+
+### Which backend a build uses
+
+| How the app runs                      | Backend    | Set by                              |
+| ------------------------------------- | ---------- | ----------------------------------- |
+| `npx expo start` (dev build, Expo Go) | staging    | default; change in `.env.local`     |
+| `eas build --profile development`     | staging    | `eas.json`                          |
+| `eas build --profile preview`         | staging    | `eas.json`                          |
+| `eas build --profile production`      | production | `eas.json` (address not chosen yet) |
+
+To use the backend on your laptop, copy `.env.example` to `.env.local`, set
+`EXPO_PUBLIC_APP_ENV=local` and `EXPO_PUBLIC_API_URL=http://<laptop Wi-Fi IP>:8000`, start
+uvicorn with `--host 0.0.0.0`, and restart `npx expo start`. Plain http is allowed only
+for `local`. Everything in `EXPO_PUBLIC_` variables ends up inside the app, so never put a
+secret there.
+
+### Rebuild the development build
+
+`expo-secure-store` is a native module with a config plugin, so the day 5 development
+build does not have it. Build a new one before running this version on the phone:
+
+```bash
+eas build --platform android --profile development
+```

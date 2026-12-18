@@ -2,6 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ComingSoon } from '@/components/ComingSoon';
+import { ServerStatus } from '@/components/ServerStatus';
 import { useSession } from '@/lib/session';
 import { colors, font } from '@/theme';
 
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
     >
       <Text style={styles.email}>Signed in as {email}</Text>
       <Button label="Log out" variant="secondary" onPress={signOut} />
+      <ServerStatus />
     </ComingSoon>
   );
 }

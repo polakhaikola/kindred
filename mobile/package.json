@@ -14,6 +14,7 @@
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.0",
+    "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
@@ -36,6 +37,7 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   },
@@ -46,13 +48,20 @@
     "web": "expo start --web",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/*.test.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run typecheck && npm run format:check && npm test"
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run api:types:check && npm test",
+    "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
+    "api:types:check": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --check"
   },
   "private": true,
   "engines": {
     "node": ">=22.18"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }
