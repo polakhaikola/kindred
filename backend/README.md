@@ -108,8 +108,7 @@ tests are skipped locally; CI sets `KINDRED_REQUIRE_DB=1`, so there they fail in
 ## Sign-in codes (day 8)
 
 `POST /auth/request-code` with `{"email": "..."}` emails a 6-digit code to a university
-address (exact domain match against `universities.email_domain`). Verifying it, and the
-sessions that follow, are day 9 (`app/services/otp.py` already has `check_code`).
+address (exact domain match against `universities.email_domain`).
 
 - Codes expire in 10 minutes, allow 5 tries and work once; a new code replaces the old.
 - Codes and emails are stored only as HMAC-SHA256 hashes keyed with `AUTH_HMAC_KEY`.
@@ -126,7 +125,36 @@ curl -X POST localhost:8000/auth/request-code \
 # then open http://localhost:8025 to read the code
 ```
 
+## Sessions and tokens (day 9)
+
+`POST /auth/verify` with `{"email", "code", "device_label"?}` swaps the emailed code for
+tokens and creates the account on the first sign-in. Every failure (wrong, expired, used
+or locked code, or not a university email) gets the same `400 invalid_code`.
+
+- **Access token**: a JWT signed with `JWT_SECRET` (HS256), valid 15 minutes. Send it as
+  `Authorization: Bearer <token>`. Each request also checks that the sign-in is still live
+  and the account active, so logout and suspension take effect at once.
+- **Refresh token**: 30 days, stored only as a keyed hash in `sessions`.
+  `POST /auth/refresh` returns a new pair and the old refresh token stops working. Using
+  an old one again is treated as theft: that whole sign-in is revoked.
+- `POST /auth/logout` (with the access token) signs out this device only.
+- `GET /me`: the student's own account. `consent_required` stays `true` until the 18+
+  consent step (day 13).
+- Verify tries are limited to 10 an hour per email and 60 an hour per IP.
+
+```bash
+curl -X POST localhost:8000/auth/verify -H 'content-type: application/json' \
+  -d '{"email": "test@student.aiub.edu", "code": "123456"}'
+curl localhost:8000/me -H "Authorization: Bearer <access_token>"
+```
+
+**Store-reviewer account.** App review needs a login without a real student inbox. With
+`REVIEWER_LOGIN_ENABLED=true`, the one address in `REVIEWER_EMAIL` (on an allowlisted
+university domain) signs in with the fixed 6-digit `REVIEWER_CODE`; no code is emailed to
+it, and no other address can use that code. Every reviewer sign-in logs a
+`reviewer_login` warning. Keep the flag off except while a review runs.
+
 ## Coming next, per the 30-day tracker
 
-- **Day 9**: `POST /auth/verify` with a short-lived access token and rotating refresh
-  tokens (stored hashed), logout, `GET /me`, and the store-reviewer test account.
+- **Day 10 (review day)**: check auth against the security plan line by line, deploy
+  staging with managed Postgres and HTTPS, and write decision notes.

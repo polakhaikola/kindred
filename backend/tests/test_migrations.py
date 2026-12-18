@@ -29,9 +29,9 @@ def _enums(engine: Engine) -> set[str]:
 
 
 def test_expected_counts() -> None:
-    # 4 tables from day 6, 30 from day 7, email_verifications from day 8.
-    # profile_embeddings waits for embeddings (day 31+); sessions come with day 9.
-    assert len(APP_TABLES) == 35
+    # 4 tables from day 6, 30 from day 7, email_verifications (day 8), sessions (day 9).
+    # profile_embeddings waits for embeddings (day 31+).
+    assert len(APP_TABLES) == 36
     assert "dating_profiles" in APP_TABLES
     assert len(APP_ENUMS) == 21
 
