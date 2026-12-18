@@ -1,4 +1,5 @@
-"""Keyed hashes for values that must be matched but never stored: codes, emails, IPs.
+"""Keyed hashes for values that must be matched but never stored: codes, emails, IPs,
+refresh tokens.
 
 HMAC-SHA256 with AUTH_HMAC_KEY. A 6-digit code has only a million values, so a plain
 hash in a stolen database would be reversed in seconds; without the key it cannot be.
@@ -16,6 +17,7 @@ class HashPurpose(StrEnum):
     EMAIL = "email"  # also the planned key for banned_identities.email_hmac
     OTP_CODE = "otp-code"
     RATE_LIMIT_IP = "rate-limit-ip"
+    REFRESH_TOKEN = "refresh-token"  # noqa: S105 (a label, not a secret)
 
 
 def keyed_hash(key: SecretStr, purpose: HashPurpose, *parts: str | bytes) -> bytes:

@@ -207,3 +207,42 @@ rejected. Mark drafts until Erlich confirms them.
   yet. Banned emails are not checked yet (`banned_identities` is empty until moderation
   exists). Codes typed in Bengali digits are refused; the app should use a numeric
   keypad.
+
+## 2026-12-18: Sessions and tokens (draft)
+
+- **Access tokens (Erlich)**: JWTs from PyJWT, HS256, signed with a new secret
+  `JWT_SECRET` (kept apart from `AUTH_HMAC_KEY` so either can be rotated alone). They last
+  15 minutes and carry the user (`sub`) and the sign-in (`sid`, the session family). The
+  algorithm, issuer and audience are fixed when reading. Every request also checks that
+  the family still has a live refresh token and the user is active: one indexed lookup,
+  and logout or suspension takes effect at once instead of after 15 minutes.
+- **`sessions`**: as in the security plan (`refresh_hash`, `family_id`, `device_label`,
+  `ip_prefix`, `last_used_at`, `revoked_at`) plus `expires_at`. One row per refresh
+  token; a refresh revokes the row and adds the next one in the same family. Refresh
+  tokens are 256-bit random strings stored as HMAC-SHA256 hashes. Expiry is 30 days from
+  the last refresh, so an app used weekly stays signed in.
+- **Reuse detection**: a revoked refresh token that comes back revokes its whole family
+  and logs a `refresh_token_reuse` warning. There is no grace period, so an app that
+  retries a refresh after a dropped connection signs the student out; the app must send
+  one refresh at a time. Revisit if the pilot shows this happening.
+- **Accounts**: created on the first successful verify (one per university email, safe
+  against two parallel first sign-ins). Suspended or deleted accounts get 403
+  `account_unavailable` at verify and 401 everywhere else.
+- **18+ (Erlich)**: stays on day 13, as the tracker says. Until then the account exists
+  but `GET /me` reports `consent_required: true`; day 13 adds the consent step and must
+  block everything else until it is done (CLAUDE.md rule 4).
+- **Store-reviewer account (Erlich)**: off by default. With `REVIEWER_LOGIN_ENABLED=true`
+  exactly one address, `REVIEWER_EMAIL`, on an allowlisted university domain, signs in
+  with a fixed 6-digit `REVIEWER_CODE`. Settings refuse to start if the flag is on without
+  both. No code is emailed to that address. Guessing is capped by the verify limit (10 an
+  hour per email). Each use logs `reviewer_login`. The address should be a mailbox the
+  team controls, so it can never be a real student's.
+- **Verify limits**: 10 tries an hour per email and 60 per IP, on top of 5 tries per code.
+  All failures get the same `400 invalid_code`.
+- **Not yet**: passkeys (the plan's main login; no tracker day yet); the plan's
+  "known-device check" on email-code sign-in; an email to the student on token reuse or a
+  new device; the Devices screen and "log out everywhere"; re-authentication before
+  sensitive actions; a CAPTCHA after 3 failures from one IP. `ip_prefix` comes from the
+  socket until day 10 adds the trusted proxy header. Expired `sessions` rows are not
+  cleaned up yet.
+- **Plan update needed**: add `expires_at` to `sessions` in the security plan.

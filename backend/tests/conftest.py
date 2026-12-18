@@ -19,6 +19,7 @@ from app.main import create_app
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 # Test-only key; never used outside tests.
 TEST_HMAC_KEY = "test-only-hmac-key-0123456789abcdef"
+TEST_JWT_SECRET = "test-only-jwt-secret-0123456789abcdef"
 
 
 @pytest.fixture
@@ -29,6 +30,7 @@ def settings() -> Settings:
         app_env="test",
         database_url="postgresql+psycopg://test:test@localhost:5432/kindred_test",  # type: ignore[arg-type]
         auth_hmac_key=TEST_HMAC_KEY,  # type: ignore[arg-type]
+        jwt_secret=TEST_JWT_SECRET,  # type: ignore[arg-type]
     )
 
 

@@ -60,6 +60,7 @@ jobs:
       KINDRED_REQUIRE_REDIS: "1"
       # CI-only throwaway key for a job that holds no real data.
       AUTH_HMAC_KEY: ci-only-hmac-key-not-a-secret-0123456789
+      JWT_SECRET: ci-only-jwt-secret-not-a-secret-0123456789
 
     steps:
       # Actions are pinned to full commit SHAs; the comment says which release.

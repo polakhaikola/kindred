@@ -1,9 +1,19 @@
 """Shared FastAPI dependencies. Tests replace them with app.dependency_overrides."""
 
-from fastapi import Request
+import uuid
+from dataclasses import dataclass
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.db import get_session
+from app.core.tokens import InvalidAccessTokenError, read_access_token
+from app.models import User, UserStatus
 from app.services.email import EmailSender, SmtpEmailSender
+from app.services.sessions import family_is_live
 
 
 def app_settings(request: Request) -> Settings:
@@ -14,3 +24,46 @@ def app_settings(request: Request) -> Settings:
 
 def email_sender(request: Request) -> EmailSender:
     return SmtpEmailSender(app_settings(request))
+
+
+def client_ip(request: Request) -> str:
+    # From the socket. Behind the staging proxy this must come from a trusted
+    # forwarded header instead (day 10).
+    return request.client.host if request.client else "unknown"
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    user: User
+    family_id: uuid.UUID  # the sign-in this request belongs to; logout revokes it
+
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+def current_user(
+    request: Request,
+    session: Annotated[Session, Depends(get_session)],
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> CurrentUser:
+    """The signed-in user, or 401. Checks the JWT, then that the sign-in is still live
+    and the account active, so logout and suspension work at once."""
+    unauthorized = HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        detail="not_authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if creds is None:
+        raise unauthorized
+    try:
+        claims = read_access_token(app_settings(request).jwt_secret, creds.credentials)
+    except InvalidAccessTokenError:
+        raise unauthorized from None
+    user = session.get(User, claims.user_id)
+    if (
+        user is None
+        or user.status != UserStatus.ACTIVE
+        or not family_is_live(session, claims.user_id, claims.family_id)
+    ):
+        raise unauthorized
+    return CurrentUser(user=user, family_id=claims.family_id)
