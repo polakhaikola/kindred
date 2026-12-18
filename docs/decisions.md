@@ -258,9 +258,10 @@ rejected. Mark drafts until Erlich confirms them.
 - **Deploying (Erlich)**: Claude prepares the files and checks; Erlich creates the
   account and applies the Blueprint. Render generates staging's `AUTH_HMAC_KEY` and
   `JWT_SECRET`, so no secret passes through chat or the repo.
-- **Plans**: web service and Key Value on the free plan; Postgres on the smallest paid
-  plan, because a free database is deleted after 30 days. The free web service sleeps
-  when idle, which is fine for staging.
+- **Plans**: web service and Key Value on the free plan. Postgres was first on the
+  smallest paid plan, because a free database is deleted after 30 days; changed to the
+  free plan the same day (Erlich), see "Staging database on the free plan" below. The
+  free web service sleeps when idle, which is fine for staging.
 - **Migrations at start**: `start.sh` runs `alembic upgrade head` and the seed before
   uvicorn, because Render's pre-deploy command needs a paid web service. This is safe with
   one instance; with several, move it to a pre-deploy step or CI.
@@ -285,3 +286,14 @@ rejected. Mark drafts until Erlich confirms them.
   database roles for the app and migrations, Redis TLS, log retention and alerting, and a
   CAPTCHA after repeated failures each need a tracker day.
 - **Repo setting to change**: require the `mobile` CI check on `main`, not only `backend`.
+
+## 2026-12-18: Staging database on the free plan
+
+- **Decision (Erlich)**: `kindred-staging-db` uses Render's free Postgres plan instead of
+  the smallest paid one, so staging costs nothing.
+- **Trade-off**: a free database expires 30 days after creation and is deleted 14 days
+  later with its data; it has 1 GB, no backups, and only one may be active per workspace.
+  Staging holds fake data only (CLAUDE.md rule 8), so the database is recreated when it
+  expires instead of kept: steps in `docs/staging.md`, "When the free database expires".
+- **Revisit**: when staging needs data that survives a month (for example a shared
+  test set for store reviewers), or before production, which never uses the free plan.

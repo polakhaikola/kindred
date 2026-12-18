@@ -54,6 +54,9 @@ services:
 databases:
   - name: kindred-staging-db
     region: singapore
-    # No plan given: Render's smallest paid instance. The free plan expires after 30 days.
+    # Free plan: Render deletes a free database 30 days after creation (plus a 14-day
+    # grace period). Fake data only, so it is recreated when it expires: docs/staging.md,
+    # "When the free database expires".
+    plan: free
     postgresMajorVersion: "16"
     ipAllowList: [] # private network only
