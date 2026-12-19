@@ -135,6 +135,10 @@ def test_blueprint_holds_no_secret_values() -> None:
     assert env["REVIEWER_LOGIN_ENABLED"]["value"] == "false"
     assert env["DATABASE_SSLMODE"]["value"] == "require"
     assert "REVIEWER_CODE" not in env
+    # The email key is typed into the dashboard, never written here (day 12).
+    assert env["EMAIL_PROVIDER"]["value"] == "brevo"
+    for key in ("BREVO_API_KEY", "EMAIL_FROM"):
+        assert env[key] == {"key": key, "sync": False}
     for svc in [*blueprint["services"], *blueprint["databases"]]:
         assert svc["region"] == "singapore"
         if svc.get("type") != "web":

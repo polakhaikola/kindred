@@ -12,7 +12,7 @@ from app.core.config import Settings
 from app.core.db import get_session
 from app.core.tokens import InvalidAccessTokenError, read_access_token
 from app.models import User, UserStatus
-from app.services.email import EmailSender, SmtpEmailSender
+from app.services.email import EmailSender, make_sender
 from app.services.sessions import family_is_live
 
 
@@ -23,7 +23,7 @@ def app_settings(request: Request) -> Settings:
 
 
 def email_sender(request: Request) -> EmailSender:
-    return SmtpEmailSender(app_settings(request))
+    return make_sender(app_settings(request))
 
 
 def client_ip(request: Request) -> str:

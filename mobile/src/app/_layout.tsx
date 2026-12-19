@@ -1,14 +1,24 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/theme';
 
 function RootStack() {
-  const { email } = useSession();
-  const signedIn = email !== null;
+  const { status } = useSession();
 
+  // Reading the tokens from secure storage takes a moment on a slow phone.
+  if (status === 'starting') {
+    return (
+      <View style={styles.starting} accessibilityLabel="Loading Kindred">
+        <ActivityIndicator color={colors.accent} size="large" />
+      </View>
+    );
+  }
+
+  const signedIn = status === 'signedIn';
   // Stack.Protected hides screens whose guard is false, so a signed-out student can only
   // reach the login screen, and a signed-in one never sees it.
   return (
@@ -35,3 +45,12 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  starting: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+});

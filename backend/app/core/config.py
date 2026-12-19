@@ -3,6 +3,7 @@
 Every field here must also be listed in backend/.env.example.
 """
 
+from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
 
@@ -54,10 +55,16 @@ class Settings(BaseSettings):
     # that proxy saw. Entries further left are set by the client and can be forged.
     forwarded_hops: int = Field(default=0, ge=0, le=3)
 
-    # Outgoing email. Locally this is Mailpit (docker compose); see http://localhost:8025.
+    # Outgoing email (day 8; Brevo on staging since day 12).
+    # - smtp: locally Mailpit (docker compose), inbox at http://localhost:8025.
+    # - brevo: Brevo's HTTPS API. Render's free web services block outbound SMTP ports
+    #   (25, 465, 587), so staging sends over HTTPS. email_from must be a sender address
+    #   verified in Brevo.
+    email_provider: Literal["smtp", "brevo"] = "smtp"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_starttls: bool = False
+    brevo_api_key: SecretStr | None = None
     email_from: str = "Kindred <no-reply@kindred.local>"
 
     @model_validator(mode="after")
@@ -68,6 +75,16 @@ class Settings(BaseSettings):
         if self.database_sslmode and "sslmode" not in url.query:
             url = url.update_query_dict({"sslmode": self.database_sslmode})
         self.database_url = SecretStr(url.render_as_string(hide_password=False))
+        return self
+
+    @model_validator(mode="after")
+    def _check_email_from(self) -> "Settings":
+        # A missing BREVO_API_KEY is not checked here on purpose: the API must still start
+        # (health, sign-in with existing sessions) while the key is being set up. Sending
+        # then fails with a 503 and a log line instead.
+        _name, address = parseaddr(self.email_from)
+        if "@" not in address:
+            raise ValueError("EMAIL_FROM must contain an address, e.g. Kindred <me@example.com>")
         return self
 
     @model_validator(mode="after")

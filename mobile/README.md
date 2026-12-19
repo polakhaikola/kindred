@@ -2,10 +2,12 @@
 
 React Native + Expo (SDK 58, TypeScript, expo-router). Built with EAS in the cloud.
 
-Screens still show **mock data**. The only backend call so far is the health check on the
-Profile tab (day 11); real sign-in arrives on day 12.
+Sign-in is real (day 12): your university email, then the 6-digit code emailed by the
+backend. The other screens still show **mock data**.
 
-- **Login**: university email, then a 6-digit code. No email is sent yet; any 6 digits work.
+- **Login**: university email (AIUB during the pilot), then the emailed 6-digit code, with a
+  resend timer and messages for offline, slow-server, wrong-code and too-many-tries cases.
+  Tokens are kept in `expo-secure-store`; you stay signed in until you log out.
 - **Today**: today's matches, groups for you, question of the day, private mood check-in.
 - **Discover**: one card at a time that leads with "why you match". Photos stay hidden.
   "Say hi" or "Maybe later" (never "reject"), filter by friends or study partners.
@@ -66,7 +68,7 @@ also needs a new development build.
 | `src/app/(tabs)/`       | The five tabs: Today (`index`), Discover, Groups, Chats, Profile. |
 | `src/components/`       | Shared pieces: Button, Card, Chip, Avatar.                        |
 | `src/data/mock.ts`      | Made-up people and groups. Replaced by the API later.             |
-| `src/lib/session.tsx`   | In-memory "signed in" state (real tokens wired in on day 12).     |
+| `src/lib/session.tsx`   | Who is signed in: tokens, `/me`, sign-in and sign-out.            |
 | `src/api/`              | API client, generated types, token storage (see below).           |
 | `src/config/`           | Which backend this build talks to.                                |
 | `src/lib/validation.ts` | University email and code checks (and their tests).               |

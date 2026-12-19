@@ -330,3 +330,25 @@ rejected. Mark drafts until Erlich confirms them.
   `EXPO_PUBLIC_APP_ENV`.
 - **Where it shows**: a "Server" card on the Profile tab calls `/health` and shows the
   result, the environment and the host (tracker "done when").
+
+## 2026-12-19: Login screens and staging email (day 12, draft)
+
+- **Email provider (Erlich asked for a free one)**: Brevo's transactional HTTPS API on
+  staging (`EMAIL_PROVIDER=brevo`). Render's free web services block outbound SMTP ports 25,
+  465 and 587 (since September 2025), so SMTP from staging cannot work. Brevo's free plan
+  needs only one verified sender address, no domain; Resend needs a verified domain.
+  Locally it is still SMTP to Mailpit.
+- **Deliverability**: a Gmail sender sent through Brevo often lands in junk, and the login
+  screen says to check there. Before the pilot: a domain of our own with SPF and DKIM.
+- **Missing key**: `EMAIL_PROVIDER=brevo` without `BREVO_API_KEY` does not stop the API
+  from starting (that would take staging down during setup); sending answers 503 and logs
+  `otp_email_failed` until the key is set.
+- **App sign-in**: tokens go to `expo-secure-store` after `/auth/verify`; `/me` fills in the
+  account. Offline at start, a student with tokens stays signed in. A refused refresh
+  token returns to login. Logout revokes on the server when it can and always forgets the
+  tokens on the phone.
+- **Login states**: resend timer from the API's `resend_after_seconds`; offline, slow
+  (sleeping staging), rate-limited, wrong-code and email-failure messages each say what to
+  do next. No NetInfo package: "offline" is a request that got no answer.
+- **Device label**: the manufacturer and model (`expo-device`) are sent as the session's
+  `device_label`, for the devices screen later.
