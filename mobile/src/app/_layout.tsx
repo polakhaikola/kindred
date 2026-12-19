@@ -7,7 +7,7 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/theme';
 
 function RootStack() {
-  const { status } = useSession();
+  const { status, me } = useSession();
 
   // Reading the tokens from secure storage takes a moment on a slow phone.
   if (status === 'starting') {
@@ -19,14 +19,21 @@ function RootStack() {
   }
 
   const signedIn = status === 'signedIn';
+  // Until the 18+ confirmation and core consent are given, only the consent screen opens
+  // (day 13). Offline at start, /me is unknown and the tabs open; the API still refuses
+  // profile calls without consent.
+  const needsConsent = signedIn && me?.consent_required === true;
   // Stack.Protected hides screens whose guard is false, so a signed-out student can only
   // reach the login screen, and a signed-in one never sees it.
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn && !needsConsent}>
         <Stack.Screen name="(tabs)" />
+      </Stack.Protected>
+      <Stack.Protected guard={needsConsent}>
+        <Stack.Screen name="consent" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

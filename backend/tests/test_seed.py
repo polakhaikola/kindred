@@ -29,3 +29,17 @@ def test_seed_is_idempotent_and_updates_in_place(db_session: Session) -> None:
 def test_seed_creates_no_users(db_session: Session) -> None:
     seed_universities(db_session, PILOT_UNIVERSITIES)
     assert db_session.scalar(select(func.count()).select_from(User)) == 0
+
+
+def test_tag_seed_is_idempotent_and_lowercase(db_session: Session) -> None:
+    from sqlalchemy import func, select
+
+    from app.models import Tag
+    from app.seed import STARTER_TAGS, seed_tags
+
+    expected = seed_tags(db_session)
+    seed_tags(db_session)
+    assert db_session.scalar(select(func.count()).select_from(Tag)) == expected
+    slugs = [s for group in STARTER_TAGS.values() for s in group]
+    assert len(slugs) == len(set(slugs)), "no duplicate slugs"
+    assert all(s == s.lower() and s.isascii() and " " not in s for s in slugs)

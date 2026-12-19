@@ -1,4 +1,4 @@
-"""The signed-in student's own account (day 9). Profile editing is day 13."""
+"""The signed-in student's own account (day 9). The profile is app/api/profile.py."""
 
 import uuid
 from datetime import datetime

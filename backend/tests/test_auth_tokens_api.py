@@ -2,11 +2,10 @@
 
 import logging
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import fakeredis
 import jwt
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +14,6 @@ from redis import Redis
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import email_sender
 from app.core.config import Settings
 from app.core.db import get_session
 from app.core.redis import get_redis
@@ -33,37 +31,6 @@ REVIEWER_CODE = "246810"
 
 MakeApi = Callable[..., TestClient]
 Tokens = dict[str, Any]  # a JSON body: token strings and lifetimes in seconds
-
-
-@pytest.fixture
-def sender() -> FakeSender:
-    return FakeSender()
-
-
-@pytest.fixture
-def make_api(settings: Settings, db_session: Session, sender: FakeSender) -> Iterator[MakeApi]:
-    """An app on the test database with fakeredis; pass settings overrides as keywords."""
-    make_university(db_session)
-    clients: list[TestClient] = []
-
-    def build(**overrides: object) -> TestClient:
-        app = create_app(settings.model_copy(update=overrides))
-        redis = fakeredis.FakeRedis()
-        app.dependency_overrides[get_session] = lambda: db_session
-        app.dependency_overrides[get_redis] = lambda: redis
-        app.dependency_overrides[email_sender] = lambda: sender
-        client = TestClient(app)
-        clients.append(client)
-        return client
-
-    yield build
-    for c in clients:
-        c.close()
-
-
-@pytest.fixture
-def api(make_api: MakeApi) -> TestClient:
-    return make_api()
 
 
 def code_for(api: TestClient, sender: FakeSender, email: str = EMAIL) -> str:

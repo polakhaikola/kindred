@@ -352,3 +352,29 @@ rejected. Mark drafts until Erlich confirms them.
   do next. No NetInfo package: "offline" is a request that got no answer.
 - **Device label**: the manufacturer and model (`expo-device`) are sent as the session's
   `device_label`, for the devices screen later.
+
+## 2026-12-19: Profile, tags and consent API (day 13, draft)
+
+- **Ownership**: `/profile`, `/profile/tags` and `/consents` act only on the user in the
+  access token; no route takes a user id, so there is no other profile to ask for. Tests
+  cover a second student reading, editing, removing tags and withdrawing consent.
+- **Consent first**: every profile and tag route answers 403 `consent_required` until the
+  core consent with the 18+ confirmation exists (CLAUDE.md rule 4). The app shows a
+  consent screen after the first sign-in.
+- **Consent records**: per purpose (`core`, `llm_onboarding`, `analytics`), with the notice
+  version and `granted_at`. Granting again for the same version is a no-op; a new version
+  withdraws the old row and adds one; withdrawing keeps the row with `withdrawn_at`.
+  Dating consent is refused here: it belongs to the separate opt-in screen. Only versions
+  the backend knows are accepted (`2026-12-v1-draft`).
+- **Notice text**: the app's short notice is a **draft** until the lawyer's review, and in
+  English only. The security plan asks for Bangla and English before real students.
+- **Profile fields**: display name (1 to 40 characters), department, year of study (1 to
+  8), summary (500). Text is NFC-normalised with whitespace collapsed; control and
+  invisible formatting characters are refused, except the zero-width joiners Bangla
+  spelling needs. Big Five and photo keys cannot be set by the client.
+- **Profile creation**: `GET /profile` is 404 until the first `PATCH`, which needs a display
+  name. No empty rows for students who never set up a profile.
+- **Tags**: students pick from a curated vocabulary (`GET /tags`, seeded by `app.seed` on
+  every start, about 40 tags); they cannot invent tags, so nothing about orientation,
+  religion, health or politics gets in. At most 30 per profile. Tags have only a slug;
+  display labels (and Bangla labels) need a column before the profile screen (day 16).

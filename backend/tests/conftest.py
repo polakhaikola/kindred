@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.main import create_app
 
+pytest_plugins = ("tests.api_fixtures",)
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 # Test-only key; never used outside tests.
 TEST_HMAC_KEY = "test-only-hmac-key-0123456789abcdef"
