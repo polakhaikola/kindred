@@ -169,8 +169,20 @@ as a non-root user, and starts with `start.sh` (migrate, seed, serve).
 - The sign-in security review against the plan is in
   [`docs/security-review.md`](../docs/security-review.md).
 
+## The app's API types (day 11)
+
+The mobile app's TypeScript types are generated from `mobile/src/api/openapi.json`, which
+this backend writes. After changing an endpoint or a request or response model:
+
+```bash
+uv run python -m app.openapi      # from backend/: rewrites mobile/src/api/openapi.json
+cd ../mobile && npm run api:types # regenerates mobile/src/api/schema.d.ts
+```
+
+Commit both files with the backend change. `tests/test_openapi.py` fails when the schema
+file is stale, and the mobile CI job fails when the types are, so they cannot drift.
+
 ## Coming next, per the 30-day tracker
 
-- **Day 11**: generate TypeScript types from the OpenAPI schema, an API client with
-  timeouts, tokens in `expo-secure-store`, and staging and production settings per build
-  profile.
+- **Day 12**: login screens on the phone against staging, an email provider for staging,
+  and the client-IP check from `docs/staging.md`.

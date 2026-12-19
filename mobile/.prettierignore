@@ -3,3 +3,5 @@ node_modules/
 dist/
 package-lock.json
 assets/
+src/api/openapi.json
+src/api/schema.d.ts

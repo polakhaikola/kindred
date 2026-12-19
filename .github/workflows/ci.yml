@@ -134,5 +134,8 @@ jobs:
       - name: Type check (tsc)
         run: npm run typecheck
 
+      - name: API types match src/api/openapi.json (never hand-written)
+        run: npm run api:types:check
+
       - name: Tests (node --test)
         run: npm test
