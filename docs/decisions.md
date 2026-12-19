@@ -394,3 +394,16 @@ rejected. Mark drafts until Erlich confirms them.
   size). Mock data includes Bangla names, tags and text so every tab shows some.
 - **Not checked by Claude**: rendering on a real Android phone. The README's "Bangla check"
   lists what to look at.
+
+## 2026-12-19: Android build for the demo (day 15, draft)
+
+- **Android only (Erlich)**: no iOS build or TestFlight for now.
+- **Two profiles**: `preview` is a standalone APK on staging for the demo (no laptop
+  needed); `development` is the dev client for coding. Both are internal APKs; both
+  were already in `eas.json`, and a test now checks their backend and build type.
+- **Permissions**: `android.blockedPermissions` removes location, phone-state, phone-number
+  and contacts permissions even if a library asks for them (CLAUDE.md rule 2). Checked
+  with a local `expo prebuild`: the manifest marks them removed, and `expo-secure-store`'s
+  backup rules exclude the tokens from Android backups.
+- **Staging wake-up**: free Render services sleep after 15 idle minutes; open `/health`
+  before a demo.
