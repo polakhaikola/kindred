@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 import sentry_sdk
 import structlog
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import account, auth, consents, health, matches, me, modes, profile
 from app.core.config import Settings, get_settings
@@ -71,6 +72,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for name, value in headers.items():
             response.headers.setdefault(name, value)
         return response
+
+    # CORS for the Expo web preview (settings.cors_origin_list). Added last so it is the
+    # outermost middleware and answers preflights itself. The app sends bearer tokens, not
+    # cookies, so credentials stay off.
+    if settings.cors_origin_list:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origin_list),
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+            expose_headers=["X-Request-ID"],
+            max_age=600,
+        )
 
     app.include_router(health.router)
     app.include_router(auth.router)
