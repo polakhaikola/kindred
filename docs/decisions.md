@@ -407,3 +407,148 @@ rejected. Mark drafts until Erlich confirms them.
   backup rules exclude the tokens from Android backups.
 - **Staging wake-up**: free Render services sleep after 15 idle minutes; open `/health`
   before a demo.
+
+## 2026-12-19: Demo sign-in on staging (draft)
+
+- **Why**: Brevo's signup needs SMS verification, which failed, and the Android demo is
+  tomorrow. Staging needs sign-in without an email provider.
+- **What**: `DEMO_MODE` plus a fixed 6-digit `DEMO_CODE`. While it is on, every address on
+  `DEMO_EMAIL_DOMAIN` (`student.aiub.edu`) signs in with the code and nothing is emailed.
+  Built like the day 9 reviewer account: same rate limits, same constant-time compare,
+  a warning log line (`demo_login`) on each use.
+- **Never in production**: `Settings` refuses `DEMO_MODE` unless `APP_ENV` is staging,
+  local or test, so production cannot start with it; the routes check `APP_ENV` again.
+  Easy codes (`123456`, `111111`) are refused.
+- **The code is not logged**, although the request asked for it: CLAUDE.md rule 5 says
+  codes are never logged, and the code is already in Render's dashboard. Logs say
+  `demo_code_requested` instead. Change only with a decision here.
+- **Risk accepted for staging**: anyone with the code can sign in as any AIUB address, so
+  staging keeps fake data only (rule 8) and demo mode goes off after the demo.
+
+## 2026-12-19: Matching v1 for the demo (draft)
+
+- **Scoring** (`app/services/scoring.py`): TF-IDF cosine over tags for interests, taste
+  (music and film), study style and goals; Big Five similarity (1 - |a - b| / 16 per
+  trait, per-mode trait weights) over the traits both students answered; department and
+  year. Weighted per mode in `scoring_configs` (`friends-v1`, `study-v1`, seeded by
+  `app.seed`). Plain code, no LLM. Explained with charts in `docs/matching.ipynb`.
+- **TF-IDF before embeddings**: the tracker puts embeddings in pgvector after day 30.
+  TF-IDF needs no model or API key, runs in milliseconds for a campus, and every number
+  can be explained on a card. Swap the tag parts for embeddings later, as a new config.
+- **Suggestions** are made on the first `GET /matches` of the day, stored in
+  `match_suggestions` with `score_parts` (each part's similarity, weight and contribution,
+  plus the shared tags) and up to three reasons, and kept 24 hours. Editing your own
+  profile or tags makes new ones on the next ask. 1 in 10 is an exploration pick
+  (`exploration_rate` 0.10), marked "Someone new".
+- **Reasons are always kind**: personality reasons only when both score high (16+) on
+  openness, conscientiousness, extraversion or agreeableness; never neuroticism or a low
+  score. Cards never show emails or anyone's scores.
+- **Who can be suggested**: active, same university, core consent (18+), a profile, and
+  the mode not switched off. Friends and study are on by default; dating is not offered by
+  `/matches`.
+- **Demo students**: 30 made-up AIUB students (`app/seed_demo.py`, addresses
+  `demo.<name>@student.aiub.edu`, which no real AIUB address looks like) from five
+  archetypes. Seeded at start only while `DEMO_MODE` is on; never in production.
+  Re-seeding resets edits to them. `python -m app.seed_demo --remove` deletes them.
+- **"Say hi" and "Maybe later"** stay on the phone for now; `match_actions` comes with
+  connections and chat.
+
+## 2026-12-19: Profile screen and modes (day 16, draft)
+
+- **Profile tab**: name, department and year (first save creates the profile), tags
+  picked from the shared list in five groups (each tap saves), and mode switches. All
+  stored on the server, so changes survive a restart or reinstall. Tag labels come from
+  the API (`label`), so the app has no copy of the word list.
+- **Modes** (`GET/PATCH /modes`): friends and study are on by default.
+- **Dating**: off by default and never switchable from `PATCH /modes` (422
+  `dating_needs_opt_in`) or `POST /consents`. It turns on only through
+  `POST /modes/dating/opt-in`, from its own screen, with `i_understand: true`, which
+  records the dating consent with the notice version. Switching it off withdraws that
+  consent and deletes any `dating_profiles` row. No dating preferences are collected yet.
+- **Draft**: the dating screen's text is a placeholder, like the privacy notice, until the
+  lawyer's review and a Bangla version.
+
+## 2026-12-19: Account deletion and data export (day 17, draft)
+
+- **Real deletion, at once**: `DELETE /me` deletes the `users` row in one transaction; the
+  foreign keys' `ON DELETE CASCADE` removes profile, tags, consents, modes, sessions,
+  codes, suggestions (both directions), messages, memberships, dating profile and
+  `user_keys` (crypto-shredding anything encrypted with them). Moderation records keep
+  their row with the user set to NULL. No soft delete and no purge job, so nothing can be
+  forgotten; `users.deleted_at` stays unused for now.
+- **Proof without personal data**: a `data_requests` row (kind `delete`, completed),
+  whose `user_id` becomes NULL with the account.
+- **The test**: after deletion, every table is searched as text for the user's id, email
+  and name; none is found.
+- **App**: Profile, then Delete account, then a screen listing what goes; typing DELETE
+  enables the button. If the server does not confirm, the student stays signed in and
+  is told the account was not deleted.
+- **Web page** for Google Play: `GET /account/delete` (public, plain HTML). Set
+  `PRIVACY_CONTACT_EMAIL` to show an address for students without the app.
+- **Export stub**: `GET /me/export` returns account, profile (Big Five included), tags,
+  modes and every consent row, and records a completed `export` request. More is added
+  as features store more.
+
+## 2026-12-19: Crash reports, analytics and request ids (day 18, draft)
+
+- **Sentry** in the backend (`sentry-sdk`) and the app (`@sentry/react-native`), both off
+  until a DSN is set (`SENTRY_DSN` on Render; `EXPO_PUBLIC_SENTRY_DSN` in the build's
+  env). Errors only: no performance tracing, session tracking, screenshots or view trees.
+- **Scrubbed before it leaves** (CLAUDE.md rule 7). The backend collects no user info,
+  cookies, headers, bodies, query strings or local variables, then drops what is left of
+  the request and the user. The app drops user, extra and device context, and keeps only
+  navigation breadcrumbs (touch breadcrumbs carry on-screen labels such as a match's
+  name). Both replace emails, bearer tokens, JWTs and 6-digit codes in every remaining
+  string. Names and chat text cannot be found by pattern, so nothing that holds them is
+  kept. A backend test raises a real error with an email, a token and a code and checks
+  the report sent.
+- **Analytics**: none yet. The `analytics` consent purpose exists; any analytics SDK
+  must check it first. Crash reports are not analytics, but they are scrubbed.
+- **Request ids**: every response has `X-Request-ID`, which is on every log line and in
+  crash reports. A well-formed id sent by the client is kept, anything else replaced.
+- **EAS builds**: `SENTRY_DISABLE_AUTO_UPLOAD=true` in every profile, because there is no
+  Sentry auth token on EAS; stack traces from release builds stay minified until source
+  map upload is set up. Checked with a local `expo prebuild` (Sentry's Gradle step is
+  added; the blocked permissions are still removed). An EAS build has not been run.
+
+## 2026-12-19: LLM service layer and masking (day 19, draft)
+
+- **Provider**: Anthropic's Messages API through the official Python SDK, called only
+  from `backend/app/services/llm.py` (a test fails if any other module imports the SDK).
+  Key in `ANTHROPIC_API_KEY` on Render, never in the app. Unset key: the layer raises
+  `LlmUnavailableError` and callers fall back to the plain form (day 29).
+- **Model** `claude-opus-5-5` (`LLM_MODEL`), at `effort: low`, `max_tokens` 1024: the
+  task is one to three sentences. Server-side refusal fallback is on
+  (`fallbacks: "default"`); a refusal that still comes back is never shown.
+- **Prompts** are versioned files, `app/prompts/<name>/<version>.md`; `PROMPT_VERSIONS`
+  picks the live one and every log line names it. Changing a prompt means a new file.
+- **Masking** (CLAUDE.md rule 3), `app/services/masking.py`: the student's display name
+  and each word of it, email, email local part and user id, then patterns for emails,
+  student ids, UUIDs, Bangladeshi phone numbers, long digit runs (NID) and links. Only
+  one student's last few answers go in a request, and only with their `llm_onboarding`
+  consent. The tracker's check is `test_masked_fields_never_appear_in_the_request_payload`,
+  which reads the request at the HTTP layer.
+- **Known gap**: a name spelled differently from the profile (Bangla spelling of an
+  English name, a nickname) and other people's names are not caught. Prompts ask about
+  tastes and habits, not people. Revisit before the pilot.
+- **Limits**: 8 s timeout (`LLM_TIMEOUT_SECONDS`) and one retry by the SDK, so a call
+  can take up to about 16 s. Day 29's 8 s fallback should run its own clock.
+- **Logs**: prompt version, model, input and output tokens, estimated cost in USD,
+  duration and stop reason. Never the prompt or reply text.
+- **Not wired to an endpoint yet.** Onboarding chat (day 21+) will call `word_step`.
+
+## 2026-12-19: LLM cost estimate for the pilot (day 20, draft)
+
+Assumptions: an onboarding of about 10 steps; each request about 500 input tokens
+(prompt about 350, masked answers about 150) and about 150 output tokens (the reply plus
+any thinking at low effort). List prices from Anthropic, USD per million tokens.
+
+| Model | Per call | Per onboarding (10) | 500 students |
+|---|---|---|---|
+| claude-opus-5-5 ($4 in / $20 out) | $0.005 | $0.05 | about $25 |
+| claude-haiku-5-5 ($0.10 / $0.50) | $0.000125 | $0.00125 | under $1 |
+
+Retries and students who restart could double it; budget $50 for the pilot on the
+current model. The real numbers come from the `llm_call` log lines once onboarding is
+live: re-check after the first 20 students. Switching `LLM_MODEL` is a setting, not a
+code change, but needs a quality check of the wording first.

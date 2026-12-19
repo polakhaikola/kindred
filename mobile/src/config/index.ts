@@ -5,6 +5,7 @@ import { parseConfig } from './parse';
 export const configResult = parseConfig({
   appEnv: process.env.EXPO_PUBLIC_APP_ENV,
   apiUrl: process.env.EXPO_PUBLIC_API_URL,
+  sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   isDev: __DEV__,
 });
 

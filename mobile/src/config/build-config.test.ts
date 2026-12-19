@@ -19,6 +19,13 @@ test('each EAS build profile names its backend', () => {
   }
 });
 
+test('builds never try to upload source maps to Sentry (no auth token on EAS)', () => {
+  const profiles = read('eas.json').build;
+  for (const name of ['development', 'preview', 'production']) {
+    assert.equal(profiles[name].env.SENTRY_DISABLE_AUTO_UPLOAD, 'true', name);
+  }
+});
+
 test('Android never gets location, phone or contacts permissions', () => {
   const blocked: string[] = read('app.json').expo.android.blockedPermissions;
   for (const permission of [

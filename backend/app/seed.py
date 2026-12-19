@@ -1,5 +1,5 @@
-"""Seed reference data: the pilot university, its student email domain, and the starter
-tag vocabulary (day 13).
+"""Seed reference data: the pilot university, its student email domain, the starter
+tag vocabulary (day 13) and the v1 scoring configs for matching.
 
 Run from backend/:  uv run python -m app.seed
 
@@ -11,13 +11,14 @@ personal data.
 from dataclasses import dataclass
 
 import structlog
-from sqlalchemy import Engine
+from sqlalchemy import Engine, exists, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
-from app.models import Tag, TagCategory, University
+from app.models import ScoringConfig, Tag, TagCategory, University
+from app.services.scoring import DEFAULT_CONFIGS
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,30 @@ def seed_tags(session: Session, tags: dict[TagCategory, tuple[str, ...]] = START
     return len(rows)
 
 
+def seed_scoring_configs(session: Session) -> int:
+    """Add the v1 config for each mode that has no active one yet. A mode that already has
+    an active config keeps it: retuning adds a new version on purpose, never here.
+    Returns how many were added."""
+    added = 0
+    for mode, config in DEFAULT_CONFIGS.items():
+        if session.scalar(select(exists().where(ScoringConfig.mode == mode, ScoringConfig.active))):
+            continue
+        session.execute(
+            insert(ScoringConfig)
+            .values(
+                mode=mode,
+                version=config.version,
+                weights=config.as_weights(),
+                exploration_rate=config.exploration_rate,
+                active=True,
+            )
+            .on_conflict_do_nothing(index_elements=[ScoringConfig.mode, ScoringConfig.version])
+        )
+        added += 1
+    session.commit()
+    return added
+
+
 def seed_universities(session: Session, universities: tuple[UniversitySeed, ...]) -> int:
     """Insert or update each university by email domain. Returns how many were written."""
     for uni in universities:
@@ -86,6 +111,7 @@ def run(engine: Engine) -> int:
     with Session(engine) as session:
         count = seed_universities(session, PILOT_UNIVERSITIES)
         seed_tags(session)
+        seed_scoring_configs(session)
         return count
 
 

@@ -122,6 +122,31 @@ export interface paths {
         get: operations["get_me_me_get"];
         put?: never;
         post?: never;
+        /**
+         * Delete Me
+         * @description Delete your account and personal data now. Every token stops working. This cannot
+         *     be undone; the app asks for confirmation first.
+         */
+        delete: operations["delete_me_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Me
+         * @description Everything Kindred stores about you, as JSON. Works before consent too.
+         */
+        get: operations["export_me_me_export_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -257,6 +282,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Matches
+         * @description Your matches for today, best first, in friends or study mode.
+         */
+        get: operations["get_matches_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Modes
+         * @description Your modes. Friends and study are on by default; dating is off.
+         */
+        get: operations["get_modes_modes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Modes
+         * @description Switch friends or study on or off, or dating off (which withdraws its consent).
+         */
+        patch: operations["update_modes_modes_patch"];
+        trace?: never;
+    };
+    "/modes/dating/opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt In Dating
+         * @description Switch dating on: only from the separate opt-in screen, with its consent recorded.
+         */
+        post: operations["opt_in_dating_modes_dating_opt_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -301,6 +390,16 @@ export interface components {
             /** Active */
             active: components["schemas"]["ConsentOut"][];
         };
+        /** DatingOptIn */
+        DatingOptIn: {
+            /** Policy Version */
+            policy_version: string;
+            /**
+             * I Understand
+             * @constant
+             */
+            i_understand: true;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -313,6 +412,40 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** MatchOut */
+        MatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Department */
+            department: string | null;
+            /** Year Of Study */
+            year_of_study: number | null;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+            /** Shared */
+            shared: components["schemas"]["SharedTagsOut"][];
+            /** Is Exploration */
+            is_exploration: boolean;
+        };
+        /** MatchesOut */
+        MatchesOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "friends" | "study";
+            /** Mode Enabled */
+            mode_enabled: boolean;
+            /** Matches */
+            matches: components["schemas"]["MatchOut"][];
         };
         /**
          * MeOut
@@ -337,6 +470,29 @@ export interface components {
             /** Consent Required */
             consent_required: boolean;
         };
+        /** ModesOut */
+        ModesOut: {
+            /** Friends */
+            friends: boolean;
+            /** Study */
+            study: boolean;
+            /** Dating */
+            dating: boolean;
+            /** Dating Policy Version */
+            dating_policy_version: string;
+        };
+        /**
+         * ModesUpdate
+         * @description Only the modes sent change. dating may only be false here.
+         */
+        ModesUpdate: {
+            /** Friends */
+            friends?: boolean | null;
+            /** Study */
+            study?: boolean | null;
+            /** Dating */
+            dating?: false | null;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Display Name */
@@ -359,6 +515,8 @@ export interface components {
         ProfileTagOut: {
             /** Slug */
             slug: string;
+            /** Label */
+            label: string;
             category: components["schemas"]["TagCategory"];
             source: components["schemas"]["TagSource"];
         };
@@ -404,6 +562,18 @@ export interface components {
          * @enum {string}
          */
         Role: "student" | "moderator" | "admin";
+        /** SharedTagsOut */
+        SharedTagsOut: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "interests" | "taste" | "study_style" | "goals";
+            /** Tags */
+            tags: string[];
+            /** Labels */
+            labels: string[];
+        };
         /**
          * TagCategory
          * @enum {string}
@@ -418,6 +588,8 @@ export interface components {
         TagOut: {
             /** Slug */
             slug: string;
+            /** Label */
+            label: string;
             category: components["schemas"]["TagCategory"];
         };
         /**
@@ -683,6 +855,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_me_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_me_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description not_authenticated */
@@ -1013,6 +1239,182 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_matches_matches_get: {
+        parameters: {
+            query?: {
+                mode?: "friends" | "study";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchesOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description consent_required: give the core consent (18+) first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description profile_not_found: set up your profile first */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_modes_modes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModesOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description consent_required: give the core consent (18+) first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_modes_modes_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModesOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description consent_required: give the core consent (18+) first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description dating_needs_opt_in, or a bad field */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    opt_in_dating_modes_dating_opt_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatingOptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModesOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description consent_required: give the core consent (18+) first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description unknown_policy_version, or i_understand was not true */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

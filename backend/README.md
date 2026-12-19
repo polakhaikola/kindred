@@ -178,6 +178,24 @@ as a non-root user, and starts with `start.sh` (migrate, seed, serve).
   version and time; `core` needs `confirmed_18_plus: true`.
 - `uv run python -m app.seed` also adds the starter tag vocabulary.
 
+## Demo sign-in and matching (demo branch)
+
+- `DEMO_MODE=true` with a 6-digit `DEMO_CODE`: every `@student.aiub.edu` address signs in
+  with that code and nothing is emailed. Staging and local only; the API refuses to start
+  with it in production (`docs/staging.md`, "Demo sign-in").
+- `GET /matches?mode=friends|study`: today's matches with "why you match" reasons, stored
+  in `match_suggestions`. How scoring works: `app/services/scoring.py` and
+  `docs/matching.ipynb` (charts, for presenting).
+- `uv run python -m app.seed_demo`: 30 made-up AIUB students (only while `DEMO_MODE` is
+  on); `--remove` deletes them.
+
+To re-run the notebook from `docs/`:
+
+```bash
+uv run --project ../backend --with nbconvert --with ipykernel --with matplotlib \
+  jupyter nbconvert --to notebook --execute --inplace matching.ipynb
+```
+
 ## The app's API types (day 11)
 
 The mobile app's TypeScript types are generated from `mobile/src/api/openapi.json`, which

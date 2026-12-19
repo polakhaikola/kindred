@@ -214,6 +214,59 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete Me",
+        "description": "Delete your account and personal data now. Every token stops working. This cannot\nbe undone; the app asks for confirmation first.",
+        "operationId": "delete_me_me_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "not_authenticated"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Export Me",
+        "description": "Everything Kindred stores about you, as JSON. Works before consent too.",
+        "operationId": "export_me_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export Me Me Export Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/consents": {
@@ -574,6 +627,191 @@
           }
         }
       }
+    },
+    "/matches": {
+      "get": {
+        "tags": [
+          "matches"
+        ],
+        "summary": "Get Matches",
+        "description": "Your matches for today, best first, in friends or study mode.",
+        "operationId": "get_matches_matches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "friends",
+                "study"
+              ],
+              "type": "string",
+              "default": "friends",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "404": {
+            "description": "profile_not_found: set up your profile first"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/modes": {
+      "get": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Get Modes",
+        "description": "Your modes. Friends and study are on by default; dating is off.",
+        "operationId": "get_modes_modes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Update Modes",
+        "description": "Switch friends or study on or off, or dating off (which withdraws its consent).",
+        "operationId": "update_modes_modes_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "dating_needs_opt_in, or a bad field"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/modes/dating/opt-in": {
+      "post": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Opt In Dating",
+        "description": "Switch dating on: only from the separate opt-in screen, with its consent recorded.",
+        "operationId": "opt_in_dating_modes_dating_opt_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatingOptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "unknown_policy_version, or i_understand was not true"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -667,6 +905,27 @@
         ],
         "title": "ConsentsOut"
       },
+      "DatingOptIn": {
+        "properties": {
+          "policy_version": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Policy Version"
+          },
+          "i_understand": {
+            "type": "boolean",
+            "const": true,
+            "title": "I Understand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy_version",
+          "i_understand"
+        ],
+        "title": "DatingOptIn"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -693,6 +952,105 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "MatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "year_of_study": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Of Study"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/SharedTagsOut"
+            },
+            "type": "array",
+            "title": "Shared"
+          },
+          "is_exploration": {
+            "type": "boolean",
+            "title": "Is Exploration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "department",
+          "year_of_study",
+          "score",
+          "reasons",
+          "shared",
+          "is_exploration"
+        ],
+        "title": "MatchOut"
+      },
+      "MatchesOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "friends",
+              "study"
+            ],
+            "title": "Mode"
+          },
+          "mode_enabled": {
+            "type": "boolean",
+            "title": "Mode Enabled"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchOut"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "mode_enabled",
+          "matches"
+        ],
+        "title": "MatchesOut"
       },
       "MeOut": {
         "properties": {
@@ -732,6 +1090,76 @@
         ],
         "title": "MeOut",
         "description": "Only what the app needs: an explicit output model, so new columns on users never\nleak by accident."
+      },
+      "ModesOut": {
+        "properties": {
+          "friends": {
+            "type": "boolean",
+            "title": "Friends"
+          },
+          "study": {
+            "type": "boolean",
+            "title": "Study"
+          },
+          "dating": {
+            "type": "boolean",
+            "title": "Dating"
+          },
+          "dating_policy_version": {
+            "type": "string",
+            "title": "Dating Policy Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "friends",
+          "study",
+          "dating",
+          "dating_policy_version"
+        ],
+        "title": "ModesOut"
+      },
+      "ModesUpdate": {
+        "properties": {
+          "friends": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friends"
+          },
+          "study": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study"
+          },
+          "dating": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dating"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ModesUpdate",
+        "description": "Only the modes sent change. dating may only be false here."
       },
       "ProfileOut": {
         "properties": {
@@ -802,6 +1230,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
           "category": {
             "$ref": "#/components/schemas/TagCategory"
           },
@@ -812,6 +1244,7 @@
         "type": "object",
         "required": [
           "slug",
+          "label",
           "category",
           "source"
         ],
@@ -938,6 +1371,41 @@
         ],
         "title": "Role"
       },
+      "SharedTagsOut": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "interests",
+              "taste",
+              "study_style",
+              "goals"
+            ],
+            "title": "Part"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "tags",
+          "labels"
+        ],
+        "title": "SharedTagsOut"
+      },
       "TagCategory": {
         "type": "string",
         "enum": [
@@ -971,6 +1439,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
           "category": {
             "$ref": "#/components/schemas/TagCategory"
           }
@@ -978,6 +1450,7 @@
         "type": "object",
         "required": [
           "slug",
+          "label",
           "category"
         ],
         "title": "TagOut"

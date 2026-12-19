@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ApiError, createApiClient } from './client.ts';
+import { ApiError, buildPath, createApiClient } from './client.ts';
 import { errorMessage } from './errors.ts';
 import { memoryTokenStore, type Tokens } from './tokens.ts';
 
@@ -79,6 +79,38 @@ test('POST sends a JSON body', async () => {
   assert.equal(calls[0]?.method, 'POST');
   assert.equal(calls[0]?.headers['Content-Type'], 'application/json');
   assert.deepEqual(calls[0]?.body, { email: 'a@student.aiub.edu' });
+});
+
+test('query values and path placeholders are encoded', async () => {
+  assert.equal(buildPath('/matches', { query: { mode: 'study' } }), '/matches?mode=study');
+  assert.equal(buildPath('/matches', { query: { mode: undefined } }), '/matches');
+  assert.equal(
+    buildPath('/profile/tags/{slug}', { params: { slug: 'a/b c' } }),
+    '/profile/tags/a%2Fb%20c',
+  );
+  assert.throws(() => buildPath('/profile/tags/{slug}'), /no value for \{slug\}/);
+
+  const { calls, fetchFn } = fakeFetch(() => new Response(null, { status: 204 }));
+  const api = createApiClient({
+    baseUrl: BASE,
+    tokens: memoryTokenStore(signedIn),
+    fetch: fetchFn,
+  });
+  await api.delete('/profile/tags/{slug}', { params: { slug: 'chess' } });
+  assert.equal(calls[0]?.url, `${BASE}/profile/tags/chess`);
+  assert.equal(calls[0]?.method, 'DELETE');
+});
+
+test('PATCH sends a JSON body', async () => {
+  const { calls, fetchFn } = fakeFetch(() => json(200, {}));
+  const api = createApiClient({
+    baseUrl: BASE,
+    tokens: memoryTokenStore(signedIn),
+    fetch: fetchFn,
+  });
+  await api.patch('/profile', { display_name: 'রুমানা' });
+  assert.equal(calls[0]?.method, 'PATCH');
+  assert.deepEqual(calls[0]?.body, { display_name: 'রুমানা' });
 });
 
 test('204 No Content resolves to undefined', async () => {

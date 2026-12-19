@@ -40,6 +40,20 @@ services:
         generateValue: true
       - key: REVIEWER_LOGIN_ENABLED
         value: "false"
+      # Demo sign-in: while DEMO_MODE is "true", every @student.aiub.edu address signs in
+      # with DEMO_CODE (6 digits) and nothing is emailed. Typed into the dashboard, never
+      # written here. The API refuses to start with DEMO_MODE on when APP_ENV=production.
+      - key: DEMO_MODE
+        sync: false
+      - key: DEMO_CODE # secret
+        sync: false
+      # Crash reports (day 18): Sentry DSN, typed into the dashboard. Optional.
+      - key: SENTRY_DSN
+        sync: false
+      # LLM (day 19): Anthropic API key, typed into the dashboard. Optional; unset means
+      # onboarding uses the plain form. Never in the app.
+      - key: ANTHROPIC_API_KEY
+        sync: false
       # Email (day 12): Brevo's HTTPS API, because free web services cannot use SMTP ports.
       # Set the two sync:false values in the dashboard (docs/staging.md, "Email").
       - key: EMAIL_PROVIDER

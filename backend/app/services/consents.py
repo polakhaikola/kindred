@@ -44,6 +44,15 @@ def active(session: Session, user: User) -> list[Consent]:
     )
 
 
+def history(session: Session, user: User) -> list[Consent]:
+    """Every consent row, withdrawn ones too, oldest first (for the data export)."""
+    return list(
+        session.scalars(
+            select(Consent).where(Consent.user_id == user.id).order_by(Consent.granted_at)
+        )
+    )
+
+
 def _active_for(session: Session, user: User, purpose: ConsentPurpose) -> Consent | None:
     return session.scalars(
         select(Consent).where(
@@ -66,6 +75,25 @@ def grant(
     text withdraws the old row and adds a new one, so the history stays."""
     if purpose not in GRANTABLE:
         raise ConsentError("purpose_not_available")
+    return _grant(session, user, purpose, policy_version, confirmed_18_plus, now)
+
+
+def grant_dating(
+    session: Session, user: User, policy_version: str, now: datetime | None = None
+) -> Consent:
+    """The dating consent, given only on the separate, deliberate opt-in screen (day 16;
+    app/services/modes.py). Never through POST /consents."""
+    return _grant(session, user, ConsentPurpose.DATING, policy_version, False, now)
+
+
+def _grant(
+    session: Session,
+    user: User,
+    purpose: ConsentPurpose,
+    policy_version: str,
+    confirmed_18_plus: bool,
+    now: datetime | None,
+) -> Consent:
     if policy_version not in ACCEPTED_POLICY_VERSIONS:
         raise ConsentError("unknown_policy_version")
     if purpose == ConsentPurpose.CORE and not confirmed_18_plus:

@@ -28,4 +28,16 @@ export const tokenStore = secureTokenStore;
 export { ApiError } from './client';
 export { errorMessage } from './errors';
 export { tokensFrom } from './tokens';
-export type { HealthResponse, MeOut, RequestCodeOut, TokenOut } from './types';
+export type {
+  HealthResponse,
+  MatchesOut,
+  MatchOut,
+  MeOut,
+  ModesOut,
+  ProfileOut,
+  ProfileTagOut,
+  ProfileUpdate,
+  RequestCodeOut,
+  TagOut,
+  TokenOut,
+} from './types';

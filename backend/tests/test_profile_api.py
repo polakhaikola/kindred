@@ -243,12 +243,17 @@ def test_bad_profile_fields_are_refused(
 def test_tags_are_added_and_removed(api: TestClient, student: Tokens) -> None:
     h = bearer(student)
     vocabulary = api.get("/tags", headers=h).json()
-    assert {"slug": "chess", "category": "interest"} in vocabulary
+    assert {"slug": "chess", "label": "chess", "category": "interest"} in vocabulary
     assert all(t["category"] == "music" for t in api.get("/tags?category=music", headers=h).json())
 
     added = api.post("/profile/tags", json={"slug": "chess"}, headers=h)
     assert added.status_code == 201
-    assert added.json() == {"slug": "chess", "category": "interest", "source": "user"}
+    assert added.json() == {
+        "slug": "chess",
+        "label": "chess",
+        "category": "interest",
+        "source": "user",
+    }
     assert api.post("/profile/tags", json={"slug": "CHESS"}, headers=h).status_code == 200
 
     api.patch("/profile", json={"display_name": "Rafi"}, headers=h)

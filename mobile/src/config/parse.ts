@@ -7,7 +7,12 @@
 
 export type AppEnv = 'local' | 'staging' | 'production';
 
-export type AppConfig = { appEnv: AppEnv; apiUrl: string };
+export type AppConfig = {
+  appEnv: AppEnv;
+  apiUrl: string;
+  /** Sentry DSN for crash reports (day 18), or null: reports off. A DSN is public. */
+  sentryDsn: string | null;
+};
 
 export type ConfigResult = { ok: true; config: AppConfig } | { ok: false; error: string };
 
@@ -28,6 +33,7 @@ const URL_SHAPE = /^(https?):\/\/([^/?#\s@]+)(\/[^?#\s]*)?$/;
 export function parseConfig(raw: {
   appEnv: string | undefined;
   apiUrl: string | undefined;
+  sentryDsn?: string | undefined;
   isDev: boolean;
 }): ConfigResult {
   const envName = raw.appEnv?.trim() || (raw.isDev ? 'staging' : '');
@@ -52,5 +58,9 @@ export function parseConfig(raw: {
   if (match[1] === 'http' && appEnv !== 'local') {
     return { ok: false, error: `The ${appEnv} API must use https.` };
   }
-  return { ok: true, config: { appEnv, apiUrl: url } };
+  const dsn = raw.sentryDsn?.trim() || null;
+  if (dsn && !dsn.startsWith('https://')) {
+    return { ok: false, error: 'EXPO_PUBLIC_SENTRY_DSN must be an https address.' };
+  }
+  return { ok: true, config: { appEnv, apiUrl: url, sentryDsn: dsn } };
 }

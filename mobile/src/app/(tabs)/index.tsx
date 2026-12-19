@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,8 +7,11 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { MatchStates, NoMatches } from '@/components/MatchStates';
 import { SectionHeader } from '@/components/SectionHeader';
-import { groups, me, moods, people, questionOfTheDay } from '@/data/mock';
+import { groups, moods, questionOfTheDay } from '@/data/mock';
+import { initials, sharedRows, studyLine, tint } from '@/lib/match-card';
+import { useStudentData } from '@/lib/student-data';
 import { colors, font, leading, radius, space } from '@/theme';
 
 function greeting(now: Date): string {
@@ -25,7 +28,20 @@ export default function TodayScreen() {
     day: 'numeric',
     month: 'long',
   });
-  const todaysMatches = people.slice(0, 3);
+  const { profile, loadProfile, matches, loadMatches } = useStudentData();
+  useEffect(() => {
+    void loadProfile();
+    void loadMatches('friends');
+  }, [loadProfile, loadMatches]);
+  const friends = matches.friends;
+  const todaysMatches =
+    friends.state === 'ready'
+      ? friends.result.matches.filter((m) => !m.is_exploration).slice(0, 3)
+      : [];
+  const firstName =
+    profile.state === 'ready' && profile.profile
+      ? profile.profile.display_name.split(/\s+/)[0]
+      : null;
 
   const [answer, setAnswer] = useState('');
   const [shared, setShared] = useState(false);
@@ -37,40 +53,48 @@ export default function TodayScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.date}>{dateLabel}</Text>
         <Text style={styles.hello} accessibilityRole="header">
-          {greeting(now)}, {me.firstName}
+          {greeting(now)}
+          {firstName ? `, ${firstName}` : ''}
         </Text>
 
         <View>
-          <SectionHeader title="Today's matches" note="New ones at 9 AM" />
+          <SectionHeader title="Today's matches" note="New ones every day" />
+          <MatchStates matches={friends} onRetry={() => void loadMatches('friends', true)} />
+          {friends.state === 'ready' && todaysMatches.length === 0 ? (
+            <NoMatches modeOff={!friends.result.mode_enabled} />
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.matchRow}
           >
-            {todaysMatches.map((p) => (
+            {todaysMatches.map((m) => (
               <Pressable
-                key={p.id}
+                key={m.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${p.name}, ${p.matchPercent}% in sync. See why you match.`}
+                accessibilityLabel={`${m.display_name}, ${m.score}% in sync. See why you match.`}
                 onPress={() => router.navigate('/discover')}
                 style={({ pressed }) => [styles.matchCard, pressed && { opacity: 0.85 }]}
               >
                 <View style={styles.matchTop}>
-                  <Avatar initials={p.initials} tint={p.tint} size={44} hidden />
+                  <Avatar initials={initials(m.display_name)} tint={tint(m.id)} size={44} hidden />
                   <View style={styles.flex}>
-                    <Text style={styles.matchName}>{p.name}</Text>
-                    <Text style={styles.matchDept}>{p.dept}</Text>
+                    <Text style={styles.matchName}>{m.display_name}</Text>
+                    <Text style={styles.matchDept}>{studyLine(m.department, m.year_of_study)}</Text>
                   </View>
+                  <Text style={styles.matchScore}>{m.score}%</Text>
                 </View>
                 <Text style={styles.matchWhy} numberOfLines={3}>
-                  {p.why}
+                  {m.reasons[0] ?? ''}
                 </Text>
                 <View style={styles.tagRow}>
-                  {p.shared.slice(0, 2).map((s) => (
-                    <Text key={s.kind} style={styles.tag} numberOfLines={1}>
-                      {s.value}
-                    </Text>
-                  ))}
+                  {sharedRows(m)
+                    .slice(0, 2)
+                    .map((row) => (
+                      <Text key={row.kind} style={styles.tag} numberOfLines={1}>
+                        {row.value}
+                      </Text>
+                    ))}
                 </View>
                 <Text style={styles.link}>See why you match</Text>
               </Pressable>
@@ -159,7 +183,13 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   matchTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  matchName: { fontSize: font.body, fontWeight: '700', color: colors.ink },
+  matchName: {
+    fontSize: font.body,
+    fontWeight: '700',
+    color: colors.ink,
+    lineHeight: leading.body,
+  },
+  matchScore: { fontSize: font.small, fontWeight: '700', color: colors.tealDark },
   matchDept: { fontSize: font.small, color: colors.muted },
   matchWhy: { fontSize: font.small, color: colors.inkSoft, lineHeight: leading.small },
   tagRow: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },
