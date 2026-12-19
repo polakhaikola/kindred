@@ -3,6 +3,7 @@
 Every field here must also be listed in backend/.env.example.
 """
 
+import re
 from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
@@ -13,6 +14,17 @@ from sqlalchemy import make_url
 
 # Where DEMO_MODE may be switched on. Production is deliberately missing.
 DEMO_ENVS = frozenset({"local", "test", "staging"})
+
+# Browser origins allowed by default (CORS): the Expo web preview from `npx expo start`.
+# Only browsers enforce CORS; the phone apps never send an Origin header. Production has
+# no default, so it allows no browser origin unless CORS_ORIGINS says otherwise.
+DEFAULT_CORS_ORIGINS = {
+    "local": ("http://localhost:8081",),
+    "test": ("http://localhost:8081",),
+    "staging": ("http://localhost:8081",),
+    "production": (),
+}
+CORS_ORIGIN_SHAPE = re.compile(r"https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?")
 
 
 class Settings(BaseSettings):
@@ -88,6 +100,12 @@ class Settings(BaseSettings):
     # Personal data is scrubbed first (app/core/crash_reports.py).
     sentry_dsn: SecretStr | None = None
 
+    # Browser origins allowed to call the API (CORS), comma-separated, e.g.
+    # "http://localhost:8081,http://localhost:19006". Unset: DEFAULT_CORS_ORIGINS for
+    # app_env. Empty string: none. "*" is refused. Read the resolved list from cors_origin_list.
+    cors_origins: str | None = None
+    cors_origin_list: tuple[str, ...] = ()
+
     # Shown on the public account-deletion page (day 17; Google Play asks for one), for
     # students who no longer have the app. Unset: the page points to the store listing.
     privacy_contact_email: str | None = None
@@ -100,6 +118,24 @@ class Settings(BaseSettings):
         if self.database_sslmode and "sslmode" not in url.query:
             url = url.update_query_dict({"sslmode": self.database_sslmode})
         self.database_url = SecretStr(url.render_as_string(hide_password=False))
+        return self
+
+    @model_validator(mode="after")
+    def _resolve_cors_origins(self) -> "Settings":
+        if self.cors_origins is None:
+            origins = DEFAULT_CORS_ORIGINS[self.app_env]
+        else:
+            origins = tuple(
+                o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()
+            )
+        for origin in origins:
+            if not CORS_ORIGIN_SHAPE.fullmatch(origin):
+                raise ValueError(
+                    f"CORS_ORIGINS entry {origin!r} must be scheme://host[:port], never '*'"
+                )
+            if self.app_env == "production" and not origin.startswith("https://"):
+                raise ValueError("CORS_ORIGINS in production must be https:// origins only")
+        self.cors_origin_list = origins
         return self
 
     @model_validator(mode="after")
