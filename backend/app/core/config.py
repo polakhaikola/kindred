@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     brevo_api_key: SecretStr | None = None
     email_from: str = "Kindred <no-reply@kindred.local>"
 
+    # LLM (day 19): only app/services/llm.py uses these. Unset key: the LLM is
+    # unavailable and onboarding uses the plain form (day 29). Never in the app.
+    anthropic_api_key: SecretStr | None = None
+    llm_model: str = "claude-opus-5-5"
+    llm_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+
     # Crash and error reports (day 18): Sentry project DSN. Unset: no reports are sent.
     # Personal data is scrubbed first (app/core/crash_reports.py).
     sentry_dsn: SecretStr | None = None

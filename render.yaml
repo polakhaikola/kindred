@@ -50,6 +50,10 @@ services:
       # Crash reports (day 18): Sentry DSN, typed into the dashboard. Optional.
       - key: SENTRY_DSN
         sync: false
+      # LLM (day 19): Anthropic API key, typed into the dashboard. Optional; unset means
+      # onboarding uses the plain form. Never in the app.
+      - key: ANTHROPIC_API_KEY
+        sync: false
       # Email (day 12): Brevo's HTTPS API, because free web services cannot use SMTP ports.
       # Set the two sync:false values in the dashboard (docs/staging.md, "Email").
       - key: EMAIL_PROVIDER

@@ -510,3 +510,45 @@ rejected. Mark drafts until Erlich confirms them.
   Sentry auth token on EAS; stack traces from release builds stay minified until source
   map upload is set up. Checked with a local `expo prebuild` (Sentry's Gradle step is
   added; the blocked permissions are still removed). An EAS build has not been run.
+
+## 2026-12-19: LLM service layer and masking (day 19, draft)
+
+- **Provider**: Anthropic's Messages API through the official Python SDK, called only
+  from `backend/app/services/llm.py` (a test fails if any other module imports the SDK).
+  Key in `ANTHROPIC_API_KEY` on Render, never in the app. Unset key: the layer raises
+  `LlmUnavailableError` and callers fall back to the plain form (day 29).
+- **Model** `claude-opus-5-5` (`LLM_MODEL`), at `effort: low`, `max_tokens` 1024: the
+  task is one to three sentences. Server-side refusal fallback is on
+  (`fallbacks: "default"`); a refusal that still comes back is never shown.
+- **Prompts** are versioned files, `app/prompts/<name>/<version>.md`; `PROMPT_VERSIONS`
+  picks the live one and every log line names it. Changing a prompt means a new file.
+- **Masking** (CLAUDE.md rule 3), `app/services/masking.py`: the student's display name
+  and each word of it, email, email local part and user id, then patterns for emails,
+  student ids, UUIDs, Bangladeshi phone numbers, long digit runs (NID) and links. Only
+  one student's last few answers go in a request, and only with their `llm_onboarding`
+  consent. The tracker's check is `test_masked_fields_never_appear_in_the_request_payload`,
+  which reads the request at the HTTP layer.
+- **Known gap**: a name spelled differently from the profile (Bangla spelling of an
+  English name, a nickname) and other people's names are not caught. Prompts ask about
+  tastes and habits, not people. Revisit before the pilot.
+- **Limits**: 8 s timeout (`LLM_TIMEOUT_SECONDS`) and one retry by the SDK, so a call
+  can take up to about 16 s. Day 29's 8 s fallback should run its own clock.
+- **Logs**: prompt version, model, input and output tokens, estimated cost in USD,
+  duration and stop reason. Never the prompt or reply text.
+- **Not wired to an endpoint yet.** Onboarding chat (day 21+) will call `word_step`.
+
+## 2026-12-19: LLM cost estimate for the pilot (day 20, draft)
+
+Assumptions: an onboarding of about 10 steps; each request about 500 input tokens
+(prompt about 350, masked answers about 150) and about 150 output tokens (the reply plus
+any thinking at low effort). List prices from Anthropic, USD per million tokens.
+
+| Model | Per call | Per onboarding (10) | 500 students |
+|---|---|---|---|
+| claude-opus-5-5 ($4 in / $20 out) | $0.005 | $0.05 | about $25 |
+| claude-haiku-5-5 ($0.10 / $0.50) | $0.000125 | $0.00125 | under $1 |
+
+Retries and students who restart could double it; budget $50 for the pilot on the
+current model. The real numbers come from the `llm_call` log lines once onboarding is
+live: re-check after the first 20 students. Switching `LLM_MODEL` is a setting, not a
+code change, but needs a quality check of the wording first.
