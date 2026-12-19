@@ -11,6 +11,9 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import make_url
 
+# Where DEMO_MODE may be switched on. Production is deliberately missing.
+DEMO_ENVS = frozenset({"local", "test", "staging"})
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -49,6 +52,14 @@ class Settings(BaseSettings):
     reviewer_login_enabled: bool = False
     reviewer_email: str | None = None
     reviewer_code: SecretStr | None = None
+
+    # Demo sign-in (staging only): while DEMO_MODE is on, any address on demo_email_domain
+    # signs in with the fixed DEMO_CODE and nothing is emailed. For live demos without an
+    # email provider. Refused at startup when APP_ENV is production, and ignored there
+    # even if set some other way (is_demo_email in app/api/auth.py checks again).
+    demo_mode: bool = False
+    demo_code: SecretStr | None = None
+    demo_email_domain: str = "student.aiub.edu"
 
     # How many proxies in front of the app append to X-Forwarded-For. 0 (local): use the
     # socket address. 1 behind one trusted proxy (Render): use the last entry, the address
@@ -97,6 +108,20 @@ class Settings(BaseSettings):
         if not (len(code) == 6 and code.isascii() and code.isdigit()):
             raise ValueError("REVIEWER_LOGIN_ENABLED needs REVIEWER_CODE: exactly 6 digits")
         self.reviewer_email = self.reviewer_email.strip().lower()
+        return self
+
+    @model_validator(mode="after")
+    def _check_demo_mode(self) -> "Settings":
+        self.demo_email_domain = self.demo_email_domain.strip().lower().lstrip("@")
+        if not self.demo_mode:
+            return self
+        if self.app_env not in DEMO_ENVS:
+            raise ValueError("DEMO_MODE can only be on in staging, local or test, never production")
+        code = self.demo_code.get_secret_value() if self.demo_code else ""
+        if not (len(code) == 6 and code.isascii() and code.isdigit()):
+            raise ValueError("DEMO_MODE needs DEMO_CODE: exactly 6 digits")
+        if len(set(code)) < 3 or code in "0123456789" or code in "9876543210":
+            raise ValueError("DEMO_CODE is too easy to guess: avoid 111111, 123456 and the like")
         return self
 
     @property

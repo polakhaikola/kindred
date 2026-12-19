@@ -407,3 +407,20 @@ rejected. Mark drafts until Erlich confirms them.
   backup rules exclude the tokens from Android backups.
 - **Staging wake-up**: free Render services sleep after 15 idle minutes; open `/health`
   before a demo.
+
+## 2026-12-19: Demo sign-in on staging (draft)
+
+- **Why**: Brevo's signup needs SMS verification, which failed, and the Android demo is
+  tomorrow. Staging needs sign-in without an email provider.
+- **What**: `DEMO_MODE` plus a fixed 6-digit `DEMO_CODE`. While it is on, every address on
+  `DEMO_EMAIL_DOMAIN` (`student.aiub.edu`) signs in with the code and nothing is emailed.
+  Built like the day 9 reviewer account: same rate limits, same constant-time compare,
+  a warning log line (`demo_login`) on each use.
+- **Never in production**: `Settings` refuses `DEMO_MODE` unless `APP_ENV` is staging,
+  local or test, so production cannot start with it; the routes check `APP_ENV` again.
+  Easy codes (`123456`, `111111`) are refused.
+- **The code is not logged**, although the request asked for it: CLAUDE.md rule 5 says
+  codes are never logged, and the code is already in Render's dashboard. Logs say
+  `demo_code_requested` instead. Change only with a decision here.
+- **Risk accepted for staging**: anyone with the code can sign in as any AIUB address, so
+  staging keeps fake data only (rule 8) and demo mode goes off after the demo.

@@ -40,6 +40,13 @@ services:
         generateValue: true
       - key: REVIEWER_LOGIN_ENABLED
         value: "false"
+      # Demo sign-in: while DEMO_MODE is "true", every @student.aiub.edu address signs in
+      # with DEMO_CODE (6 digits) and nothing is emailed. Typed into the dashboard, never
+      # written here. The API refuses to start with DEMO_MODE on when APP_ENV=production.
+      - key: DEMO_MODE
+        sync: false
+      - key: DEMO_CODE # secret
+        sync: false
       # Email (day 12): Brevo's HTTPS API, because free web services cannot use SMTP ports.
       # Set the two sync:false values in the dashboard (docs/staging.md, "Email").
       - key: EMAIL_PROVIDER

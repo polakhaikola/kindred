@@ -8,13 +8,13 @@ from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, app_settings, client_ip, current_user, email_sender
-from app.core.config import Settings
+from app.core.config import DEMO_ENVS, Settings
 from app.core.db import get_session
 from app.core.redis import get_redis
 from app.core.security import HashPurpose, keyed_hash, same_hash
@@ -63,6 +63,17 @@ def rate_limited() -> Iterator[None]:
 def is_reviewer(settings: Settings, email: str) -> bool:
     """The one store-reviewer address, and only while the flag is on."""
     return settings.reviewer_login_enabled and email == settings.reviewer_email
+
+
+def is_demo_email(settings: Settings, email: str) -> bool:
+    """Demo sign-in: an address on the demo domain while DEMO_MODE is on, never in
+    production (checked again here, because settings copied in code skip validation)."""
+    return (
+        settings.demo_mode
+        and settings.app_env in DEMO_ENVS
+        and settings.demo_code is not None
+        and email.rpartition("@")[2] == settings.demo_email_domain
+    )
 
 
 # --- request a code (day 8) ---------------------------------------------------------
@@ -118,6 +129,11 @@ def request_code(
 
     if is_reviewer(settings, email):
         # The reviewer uses the fixed code; nothing is emailed. Same answer as for anyone.
+        return sent
+    if is_demo_email(settings, email):
+        # Demo mode: nothing is emailed; the fixed DEMO_CODE works. The code itself is not
+        # logged (CLAUDE.md rule 5): whoever runs the demo set it in the dashboard.
+        log.info("demo_code_requested", hint="use the DEMO_CODE value")
         return sent
     try:
         otp.issue_code(session, key, sender, email)
@@ -202,11 +218,16 @@ def verify(
     except otp.NotUniversityEmailError:
         raise _invalid_code() from None
 
-    # Set only for the one reviewer address while the flag is on (Settings checks it).
-    reviewer_code = settings.reviewer_code if is_reviewer(settings, email) else None
-    reviewer = reviewer_code is not None
-    if reviewer_code is not None:
-        ok = same_hash(body.code.encode(), reviewer_code.get_secret_value().encode())
+    # A fixed code for the one reviewer address, or for demo addresses in demo mode. Both
+    # are capped by the per-email and per-IP limits above, having no per-code counter.
+    fixed_code: SecretStr | None = None
+    login_kind = None
+    if is_reviewer(settings, email):
+        fixed_code, login_kind = settings.reviewer_code, "reviewer_login"
+    elif is_demo_email(settings, email):
+        fixed_code, login_kind = settings.demo_code, "demo_login"
+    if fixed_code is not None:
+        ok = same_hash(body.code.encode(), fixed_code.get_secret_value().encode())
     else:
         result = otp.check_code(session, key, email, body.code)
         ok = result is otp.CheckResult.OK
@@ -222,9 +243,9 @@ def verify(
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="account_unavailable")
     pair = sessions.start_session(session, settings, user, body.device_label, ip)
     session.commit()
-    if reviewer:
-        # Visible on purpose: this account skips the emailed code.
-        log.warning("reviewer_login", user_id=str(user.id))
+    if login_kind is not None:
+        # Visible on purpose: this sign-in skipped the emailed code.
+        log.warning(login_kind, user_id=str(user.id))
     log.info("signed_in", user_id=str(user.id), new_account=created)
     return TokenOut.of(pair)
 
