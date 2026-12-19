@@ -10,6 +10,7 @@ import { ModeToggles } from '@/components/profile/ModeToggles';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { TagPicker } from '@/components/profile/TagPicker';
 import { ServerStatus } from '@/components/ServerStatus';
+import { crashReportingOn, sendTestError } from '@/lib/crash-reporting';
 import { initials, studyLine, tint } from '@/lib/match-card';
 import { useSession } from '@/lib/session';
 import { useStudentData } from '@/lib/student-data';
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
   const { me, signOut } = useSession();
   const { profile, loadProfile, profileSaved, matchesStale } = useStudentData();
   const [signingOut, setSigningOut] = useState(false);
+  const [testSent, setTestSent] = useState(false);
 
   useEffect(() => {
     void loadProfile();
@@ -114,6 +116,18 @@ export default function ProfileScreen() {
         </Card>
 
         <ServerStatus />
+
+        {crashReportingOn() ? (
+          <Button
+            label={testSent ? 'Test error report sent' : 'Send a test error report'}
+            variant="ghost"
+            disabled={testSent}
+            onPress={() => {
+              sendTestError();
+              setTestSent(true);
+            }}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

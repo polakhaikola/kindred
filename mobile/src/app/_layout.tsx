@@ -3,8 +3,12 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { startCrashReporting } from '@/lib/crash-reporting';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/theme';
+
+// Before the first render, so a crash while starting is reported too.
+startCrashReporting();
 
 function RootStack() {
   const { status, me } = useSession();

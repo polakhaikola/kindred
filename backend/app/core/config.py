@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     brevo_api_key: SecretStr | None = None
     email_from: str = "Kindred <no-reply@kindred.local>"
 
+    # Crash and error reports (day 18): Sentry project DSN. Unset: no reports are sent.
+    # Personal data is scrubbed first (app/core/crash_reports.py).
+    sentry_dsn: SecretStr | None = None
+
     # Shown on the public account-deletion page (day 17; Google Play asks for one), for
     # students who no longer have the app. Unset: the page points to the store listing.
     privacy_contact_email: str | None = None

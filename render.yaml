@@ -47,6 +47,9 @@ services:
         sync: false
       - key: DEMO_CODE # secret
         sync: false
+      # Crash reports (day 18): Sentry DSN, typed into the dashboard. Optional.
+      - key: SENTRY_DSN
+        sync: false
       # Email (day 12): Brevo's HTTPS API, because free web services cannot use SMTP ports.
       # Set the two sync:false values in the dashboard (docs/staging.md, "Email").
       - key: EMAIL_PROVIDER

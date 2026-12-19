@@ -8,7 +8,7 @@ test('development without settings uses staging', () => {
   const result = parseConfig({ appEnv: undefined, apiUrl: undefined, isDev: true });
   assert.deepEqual(result, {
     ok: true,
-    config: { appEnv: 'staging', apiUrl: API_URLS.staging },
+    config: { appEnv: 'staging', apiUrl: API_URLS.staging, sentryDsn: null },
   });
 });
 
@@ -35,7 +35,7 @@ test('EXPO_PUBLIC_API_URL overrides the address and loses trailing slashes', () 
   });
   assert.deepEqual(result, {
     ok: true,
-    config: { appEnv: 'local', apiUrl: 'http://192.168.1.20:8000' },
+    config: { appEnv: 'local', apiUrl: 'http://192.168.1.20:8000', sentryDsn: null },
   });
 });
 
@@ -56,4 +56,21 @@ test('unknown environments and malformed addresses are refused', () => {
   ]) {
     assert.equal(parseConfig({ appEnv: 'local', apiUrl, isDev: true }).ok, false, apiUrl);
   }
+});
+
+test('crash reports are off without a DSN, and a DSN must be https', () => {
+  const on = parseConfig({
+    appEnv: 'staging',
+    apiUrl: undefined,
+    sentryDsn: 'https://k@o1.ingest.sentry.io/2',
+    isDev: false,
+  });
+  assert.equal(on.ok && on.config.sentryDsn, 'https://k@o1.ingest.sentry.io/2');
+  const bad = parseConfig({
+    appEnv: 'staging',
+    apiUrl: undefined,
+    sentryDsn: 'http://x',
+    isDev: false,
+  });
+  assert.equal(bad.ok, false);
 });

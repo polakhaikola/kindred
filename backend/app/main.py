@@ -1,18 +1,26 @@
 """App factory. Routes live in app/api/, settings and logging in app/core/."""
 
+import re
+import uuid
 from collections.abc import Awaitable, Callable
 
+import sentry_sdk
 import structlog
 from fastapi import FastAPI, Request, Response
 
 from app.api import account, auth, consents, health, matches, me, modes, profile
 from app.core.config import Settings, get_settings
+from app.core.crash_reports import init_crash_reports
 from app.core.logging import configure_logging
+
+# Client-sent request ids are kept only if they look like one (no log injection).
+REQUEST_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings)
+    crash_reports = init_crash_reports(settings)
 
     app = FastAPI(
         title="Kindred API",
@@ -37,6 +45,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
     @app.middleware("http")
+    async def request_id(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """Every request gets an id (day 18): on each log line, in crash reports and in
+        the X-Request-ID response header, so a problem a student reports can be found.
+        A well-formed id sent by the client is kept; anything else is replaced."""
+        incoming = request.headers.get("x-request-id", "")
+        rid = incoming if REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
+        structlog.contextvars.bind_contextvars(request_id=rid)
+        if crash_reports:
+            sentry_sdk.get_isolation_scope().set_tag("request_id", rid)
+        try:
+            response = await call_next(request)
+        finally:
+            structlog.contextvars.unbind_contextvars("request_id")
+        response.headers["X-Request-ID"] = rid
+        return response
+
+    @app.middleware("http")
     async def security_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
@@ -54,5 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(matches.router)
     app.include_router(modes.router)
 
-    structlog.get_logger(__name__).info("app_created", app_env=settings.app_env)
+    structlog.get_logger(__name__).info(
+        "app_created", app_env=settings.app_env, crash_reports=crash_reports
+    )
     return app

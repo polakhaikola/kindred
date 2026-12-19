@@ -488,3 +488,25 @@ rejected. Mark drafts until Erlich confirms them.
 - **Export stub**: `GET /me/export` returns account, profile (Big Five included), tags,
   modes and every consent row, and records a completed `export` request. More is added
   as features store more.
+
+## 2026-12-19: Crash reports, analytics and request ids (day 18, draft)
+
+- **Sentry** in the backend (`sentry-sdk`) and the app (`@sentry/react-native`), both off
+  until a DSN is set (`SENTRY_DSN` on Render; `EXPO_PUBLIC_SENTRY_DSN` in the build's
+  env). Errors only: no performance tracing, session tracking, screenshots or view trees.
+- **Scrubbed before it leaves** (CLAUDE.md rule 7). The backend collects no user info,
+  cookies, headers, bodies, query strings or local variables, then drops what is left of
+  the request and the user. The app drops user, extra and device context, and keeps only
+  navigation breadcrumbs (touch breadcrumbs carry on-screen labels such as a match's
+  name). Both replace emails, bearer tokens, JWTs and 6-digit codes in every remaining
+  string. Names and chat text cannot be found by pattern, so nothing that holds them is
+  kept. A backend test raises a real error with an email, a token and a code and checks
+  the report sent.
+- **Analytics**: none yet. The `analytics` consent purpose exists; any analytics SDK
+  must check it first. Crash reports are not analytics, but they are scrubbed.
+- **Request ids**: every response has `X-Request-ID`, which is on every log line and in
+  crash reports. A well-formed id sent by the client is kept, anything else replaced.
+- **EAS builds**: `SENTRY_DISABLE_AUTO_UPLOAD=true` in every profile, because there is no
+  Sentry auth token on EAS; stack traces from release builds stay minified until source
+  map upload is set up. Checked with a local `expo prebuild` (Sentry's Gradle step is
+  added; the blocked permissions are still removed). An EAS build has not been run.
