@@ -23,9 +23,20 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
 
 export const font = {
+  tiny: 11, // tab labels, as in the demo
+  caption: 12, // kickers, badges, tags
   small: 13,
   body: 15,
   title: 18,
   heading: 24,
   hero: 30,
+} as const;
+
+// Line heights with room for Bangla: its vowel signs sit above and below the letters, and
+// Android clips glyphs that do not fit a fixed lineHeight. About 1.55x the font size;
+// never set a tighter lineHeight on text that can hold Bangla (names, tags, answers).
+export const leading = {
+  small: 20, // font.small
+  body: 24, // font.body
+  title: 28, // font.title
 } as const;

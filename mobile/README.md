@@ -2,10 +2,12 @@
 
 React Native + Expo (SDK 58, TypeScript, expo-router). Built with EAS in the cloud.
 
-Screens still show **mock data**. The only backend call so far is the health check on the
-Profile tab (day 11); real sign-in arrives on day 12.
+Sign-in is real (day 12): your university email, then the 6-digit code emailed by the
+backend. The other screens still show **mock data**.
 
-- **Login**: university email, then a 6-digit code. No email is sent yet; any 6 digits work.
+- **Login**: university email (AIUB during the pilot), then the emailed 6-digit code, with a
+  resend timer and messages for offline, slow-server, wrong-code and too-many-tries cases.
+  Tokens are kept in `expo-secure-store`; you stay signed in until you log out.
 - **Today**: today's matches, groups for you, question of the day, private mood check-in.
 - **Discover**: one card at a time that leads with "why you match". Photos stay hidden.
   "Say hi" or "Maybe later" (never "reject"), filter by friends or study partners.
@@ -66,40 +68,71 @@ also needs a new development build.
 | `src/app/(tabs)/`       | The five tabs: Today (`index`), Discover, Groups, Chats, Profile. |
 | `src/components/`       | Shared pieces: Button, Card, Chip, Avatar.                        |
 | `src/data/mock.ts`      | Made-up people and groups. Replaced by the API later.             |
-| `src/lib/session.tsx`   | In-memory "signed in" state (real tokens wired in on day 12).     |
+| `src/lib/session.tsx`   | Who is signed in: tokens, `/me`, sign-in and sign-out.            |
 | `src/api/`              | API client, generated types, token storage (see below).           |
 | `src/config/`           | Which backend this build talks to.                                |
 | `src/lib/validation.ts` | University email and code checks (and their tests).               |
 | `src/theme.ts`          | Colours, spacing, font sizes from the demo.                       |
 
-## Development build on an Android phone (day 5)
+## Android builds (day 5, day 15)
 
-A development build is Kindred's own version of Expo Go: it has the app's native modules
-and loads JavaScript from `npx expo start` on your laptop. It is built in the cloud by
-EAS, so no Android Studio is needed.
+Builds run in the cloud on EAS, so no Android Studio is needed. iOS is not built yet.
+
+| Profile       | What you get                                            | Needs the laptop? |
+| ------------- | ------------------------------------------------------- | ----------------- |
+| `preview`     | A normal Kindred app talking to staging. For demos.     | No                |
+| `development` | Kindred's own Expo Go: loads code from `npx expo start` | Yes, same Wi-Fi   |
 
 One-time setup, in your own terminal (login needs your password):
 
 ```bash
 npm install --global eas-cli
 eas login
-cd mobile
-eas init        # links this app to an EAS project; writes the project ID to app.json
 ```
 
-Build, then install on the phone:
+Build and install:
 
 ```bash
-eas build --platform android --profile development
+cd mobile
+eas build --platform android --profile preview       # demo build (about 10 to 20 minutes)
+eas build --platform android --profile development   # for coding with live reload
 ```
 
-Open the build's install link or QR code on the phone and install the APK (allow installs
-from your browser if Android asks). Then run `npx expo start` on the laptop, with the
-phone on the same Wi-Fi, and open Kindred on the phone.
+When a build finishes, EAS prints a link and a QR code. Open it on the phone, download
+the APK and install it (allow installs from your browser if Android asks). Both
+profiles use the package `com.erlichbachman.kindred`, so one replaces the other on the
+phone; if Android says "App not installed", uninstall the old Kindred first and sign in
+again.
 
-Rebuild only when native code or `app.json` changes; JavaScript changes reload live.
-Profiles are in `eas.json`: `development` (dev client, APK), `preview` (internal APK
-without the dev client) and `production` (store builds, later).
+Rebuild when native code or `app.json` changes (day 11 added `expo-secure-store`, so day 5
+builds are out of date). JavaScript changes reach the development build live; the preview
+build needs a rebuild.
+
+**Staging sleeps** after 15 idle minutes on Render's free plan. Before a demo, open
+`https://kindred-api-staging-ig8w.onrender.com/health` a minute or two early, or tap
+**Check again** on the Profile tab's Server card, so the first sign-in is not slow.
+
+## Look and Bangla (day 14)
+
+Colours, spacing and type sizes come from the clickable demo (`src/theme.ts`): the same
+hex values, the 12 to 14 point text sizes, and the bottom bar's 11 point bold labels. The
+demo's Plus Jakarta Sans font is not used; the phone's system font is (see
+`docs/decisions.md`).
+
+**Bangla check.** The mock data has Bangla on purpose: a match named রুমানা, Bangla tags
+(অর্ণব, আয়নাবাজি, রবীন্দ্রসংগীত), a Bangla group name and a bilingual question of the
+day. On the Android phone, check that:
+
+- **Today**: the question of the day, the "লো-ফাই আড্ডা" group and Farhana's অর্ণব tag show
+  whole letters, with nothing cut off above or below the line.
+- **Discover**: swipe to রুমানা; her name, the Bangla "why you match" line and her tags
+  render, and the avatar shows রু.
+- **Chats**: after "Say hi" to রুমানা, her name shows in the list.
+- Typing Bangla in the question-of-the-day box works with a Bangla keyboard (Gboard or
+  Ridmik).
+
+Text that can hold Bangla uses `leading` line heights from the theme (about 1.55 times the
+size): Android clips Bangla vowel signs under a tighter fixed `lineHeight`.
 
 ## Talking to the backend (day 11)
 
@@ -139,12 +172,3 @@ To use the backend on your laptop, copy `.env.example` to `.env.local`, set
 uvicorn with `--host 0.0.0.0`, and restart `npx expo start`. Plain http is allowed only
 for `local`. Everything in `EXPO_PUBLIC_` variables ends up inside the app, so never put a
 secret there.
-
-### Rebuild the development build
-
-`expo-secure-store` is a native module with a config plugin, so the day 5 development
-build does not have it. Build a new one before running this version on the phone:
-
-```bash
-eas build --platform android --profile development
-```

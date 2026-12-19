@@ -169,6 +169,15 @@ as a non-root user, and starts with `start.sh` (migrate, seed, serve).
 - The sign-in security review against the plan is in
   [`docs/security-review.md`](../docs/security-review.md).
 
+## Profile, tags and consent (day 13)
+
+- `GET/PATCH /profile`, `GET /tags`, `POST /profile/tags`, `DELETE /profile/tags/{slug}`:
+  the signed-in student's own data only, and only after the core consent (403
+  `consent_required` before).
+- `GET/POST /consents`, `DELETE /consents/{purpose}`: per-purpose consent with the notice
+  version and time; `core` needs `confirmed_18_plus: true`.
+- `uv run python -m app.seed` also adds the starter tag vocabulary.
+
 ## The app's API types (day 11)
 
 The mobile app's TypeScript types are generated from `mobile/src/api/openapi.json`, which
@@ -184,5 +193,6 @@ file is stale, and the mobile CI job fails when the types are, so they cannot dr
 
 ## Coming next, per the 30-day tracker
 
-- **Day 12**: login screens on the phone against staging, an email provider for staging,
-  and the client-IP check from `docs/staging.md`.
+- **Day 16**: the profile screen: view and edit tags, mode toggles, and the separate,
+  deliberate dating opt-in screen. Still open from day 12: the client-IP check from
+  `docs/staging.md`, once sign-in from the phone works on staging.

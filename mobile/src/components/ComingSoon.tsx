@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, font, space } from '@/theme';
+import { colors, font, leading, space } from '@/theme';
 
 type Props = {
   title: string;
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     fontSize: font.body,
     color: colors.muted,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: leading.body,
     maxWidth: 300,
   },
 });

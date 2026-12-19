@@ -330,3 +330,80 @@ rejected. Mark drafts until Erlich confirms them.
   `EXPO_PUBLIC_APP_ENV`.
 - **Where it shows**: a "Server" card on the Profile tab calls `/health` and shows the
   result, the environment and the host (tracker "done when").
+
+## 2026-12-19: Login screens and staging email (day 12, draft)
+
+- **Email provider (Erlich asked for a free one)**: Brevo's transactional HTTPS API on
+  staging (`EMAIL_PROVIDER=brevo`). Render's free web services block outbound SMTP ports 25,
+  465 and 587 (since September 2025), so SMTP from staging cannot work. Brevo's free plan
+  needs only one verified sender address, no domain; Resend needs a verified domain.
+  Locally it is still SMTP to Mailpit.
+- **Deliverability**: a Gmail sender sent through Brevo often lands in junk, and the login
+  screen says to check there. Before the pilot: a domain of our own with SPF and DKIM.
+- **Missing key**: `EMAIL_PROVIDER=brevo` without `BREVO_API_KEY` does not stop the API
+  from starting (that would take staging down during setup); sending answers 503 and logs
+  `otp_email_failed` until the key is set.
+- **App sign-in**: tokens go to `expo-secure-store` after `/auth/verify`; `/me` fills in the
+  account. Offline at start, a student with tokens stays signed in. A refused refresh
+  token returns to login. Logout revokes on the server when it can and always forgets the
+  tokens on the phone.
+- **Login states**: resend timer from the API's `resend_after_seconds`; offline, slow
+  (sleeping staging), rate-limited, wrong-code and email-failure messages each say what to
+  do next. No NetInfo package: "offline" is a request that got no answer.
+- **Device label**: the manufacturer and model (`expo-device`) are sent as the session's
+  `device_label`, for the devices screen later.
+
+## 2026-12-19: Profile, tags and consent API (day 13, draft)
+
+- **Ownership**: `/profile`, `/profile/tags` and `/consents` act only on the user in the
+  access token; no route takes a user id, so there is no other profile to ask for. Tests
+  cover a second student reading, editing, removing tags and withdrawing consent.
+- **Consent first**: every profile and tag route answers 403 `consent_required` until the
+  core consent with the 18+ confirmation exists (CLAUDE.md rule 4). The app shows a
+  consent screen after the first sign-in.
+- **Consent records**: per purpose (`core`, `llm_onboarding`, `analytics`), with the notice
+  version and `granted_at`. Granting again for the same version is a no-op; a new version
+  withdraws the old row and adds one; withdrawing keeps the row with `withdrawn_at`.
+  Dating consent is refused here: it belongs to the separate opt-in screen. Only versions
+  the backend knows are accepted (`2026-12-v1-draft`).
+- **Notice text**: the app's short notice is a **draft** until the lawyer's review, and in
+  English only. The security plan asks for Bangla and English before real students.
+- **Profile fields**: display name (1 to 40 characters), department, year of study (1 to
+  8), summary (500). Text is NFC-normalised with whitespace collapsed; control and
+  invisible formatting characters are refused, except the zero-width joiners Bangla
+  spelling needs. Big Five and photo keys cannot be set by the client.
+- **Profile creation**: `GET /profile` is 404 until the first `PATCH`, which needs a display
+  name. No empty rows for students who never set up a profile.
+- **Tags**: students pick from a curated vocabulary (`GET /tags`, seeded by `app.seed` on
+  every start, about 40 tags); they cannot invent tags, so nothing about orientation,
+  religion, health or politics gets in. At most 30 per profile. Tags have only a slug;
+  display labels (and Bangla labels) need a column before the profile screen (day 16).
+
+## 2026-12-19: Tabs, look and Bangla (day 14, draft)
+
+- **From the demo**: the theme already had the demo's colours; day 14 adds its type sizes
+  (11 and 12 point) and the bottom bar's look (11 point bold labels, a soft `#ECE9F3` top
+  line). The five tabs stay placeholders where the demo had nothing real yet.
+- **Font**: the demo uses Plus Jakarta Sans; the app keeps the phone's system font for
+  now. A custom font on Android needs one font family per weight (the app uses 600, 700
+  and 800), and Plus Jakarta Sans has no Bangla letters, so Bangla would fall back to
+  another font mid-sentence. Revisit with a font pair that covers Bangla (for example
+  Hind Siliguri or Noto Sans Bengali next to the Latin font) after the demo.
+- **Bangla line heights**: Android clips Bangla vowel signs when a fixed `lineHeight` is
+  too tight. Line heights now come from `leading` in the theme (about 1.55 times the
+  size). Mock data includes Bangla names, tags and text so every tab shows some.
+- **Not checked by Claude**: rendering on a real Android phone. The README's "Bangla check"
+  lists what to look at.
+
+## 2026-12-19: Android build for the demo (day 15, draft)
+
+- **Android only (Erlich)**: no iOS build or TestFlight for now.
+- **Two profiles**: `preview` is a standalone APK on staging for the demo (no laptop
+  needed); `development` is the dev client for coding. Both are internal APKs; both
+  were already in `eas.json`, and a test now checks their backend and build type.
+- **Permissions**: `android.blockedPermissions` removes location, phone-state, phone-number
+  and contacts permissions even if a library asks for them (CLAUDE.md rule 2). Checked
+  with a local `expo prebuild`: the manifest marks them removed, and `expo-secure-store`'s
+  backup rules exclude the tokens from Android backups.
+- **Staging wake-up**: free Render services sleep after 15 idle minutes; open `/health`
+  before a demo.

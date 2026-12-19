@@ -1,7 +1,8 @@
 // Mock data for the first screens. Nothing here comes from a server yet.
 // These are local UI shapes, not API types: once the backend exists, API types are
 // generated from FastAPI's OpenAPI schema (see CLAUDE.md), never written by hand.
-// All people below are made up.
+// All people below are made up. Some names, tags and text are in Bangla on purpose, to
+// check Bangla renders everywhere (tracker day 14; see README, "Bangla check").
 
 export type LookingFor = 'friends' | 'study' | 'both';
 
@@ -64,7 +65,7 @@ export const people: Person[] = [
     why: 'Same slow-weekend energy: sketchbooks, old buildings and Arnob on repeat.',
     shared: [
       { kind: 'Weekend', value: 'Sketching around old Dhaka' },
-      { kind: 'Music', value: 'Arnob' },
+      { kind: 'Music', value: 'অর্ণব (Arnob)' },
       { kind: 'Movie', value: 'Spirited Away' },
     ],
     saturday: 'Sketching old buildings in Puran Dhaka before it gets hot.',
@@ -95,7 +96,7 @@ export const people: Person[] = [
     matchPercent: 81,
     why: "You'd both defend a Bangla film to the end, and you're both free on weekend mornings.",
     shared: [
-      { kind: 'Movie', value: 'Aynabaji' },
+      { kind: 'Movie', value: 'আয়নাবাজি (Aynabaji)' },
       { kind: 'Music', value: 'Coke Studio Bangla' },
       { kind: 'Free', value: 'Weekend mornings' },
     ],
@@ -117,6 +118,22 @@ export const people: Person[] = [
     ],
     saturday: 'Gaming until 3 AM, no regrets.',
   },
+  {
+    id: 'rumana',
+    name: 'রুমানা',
+    initials: 'রু',
+    tint: '#DCE6FA',
+    dept: 'English, 2nd year',
+    lookingFor: 'friends',
+    matchPercent: 77,
+    why: 'দুজনেই রবীন্দ্রসংগীত আর বৃষ্টির দিনে চা ভালোবাসো। You both write poetry in Bangla and English.',
+    shared: [
+      { kind: 'Music', value: 'রবীন্দ্রসংগীত' },
+      { kind: 'Hobby', value: 'কবিতা লেখা · Poetry' },
+      { kind: 'Weekend', value: 'Boimela every February' },
+    ],
+    saturday: 'বইমেলা ঘুরে, তারপর ফুচকা। Book fair, then fuchka.',
+  },
 ];
 
 export const groups: Group[] = [
@@ -133,7 +150,7 @@ export const groups: Group[] = [
   },
   {
     id: 'g2',
-    name: 'Lo-fi music meetup',
+    name: 'লো-ফাই আড্ডা · Lo-fi meetup',
     badge: 'LOFI',
     tint: '#DCEFEC',
     ink: '#0B5F58',
@@ -155,7 +172,8 @@ export const groups: Group[] = [
   },
 ];
 
-export const questionOfTheDay = "What's a small thing that made your week better?";
+export const questionOfTheDay =
+  "What's a small thing that made your week better? এই সপ্তাহে কোন ছোট জিনিসটা তোমার মন ভালো করেছে?";
 
 export const moods: { label: string; reply: string }[] = [
   { label: 'Great', reply: 'Love that. Maybe share the good energy in the question of the day?' },

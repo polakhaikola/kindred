@@ -40,7 +40,14 @@ services:
         generateValue: true
       - key: REVIEWER_LOGIN_ENABLED
         value: "false"
-      # No SMTP settings until day 12: /auth/request-code answers 503 on staging until then.
+      # Email (day 12): Brevo's HTTPS API, because free web services cannot use SMTP ports.
+      # Set the two sync:false values in the dashboard (docs/staging.md, "Email").
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY # secret: Brevo -> SMTP & API -> API keys
+        sync: false
+      - key: EMAIL_FROM # e.g. "Kindred <you@gmail.com>"; must be a verified Brevo sender
+        sync: false
 
   - type: keyvalue
     name: kindred-staging-redis

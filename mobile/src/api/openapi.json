@@ -215,10 +215,458 @@
           }
         ]
       }
+    },
+    "/consents": {
+      "get": {
+        "tags": [
+          "consents"
+        ],
+        "summary": "List Consents",
+        "description": "The notice version to show, and the consents this student has given.",
+        "operationId": "list_consents_consents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentsOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "consents"
+        ],
+        "summary": "Grant Consent",
+        "description": "Give consent for one purpose, for the notice version shown. Giving it again for\nthe same version changes nothing.",
+        "operationId": "grant_consent_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "must_confirm_18_plus, unknown_policy_version or a bad field"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/consents/{purpose}": {
+      "delete": {
+        "tags": [
+          "consents"
+        ],
+        "summary": "Withdraw Consent",
+        "description": "Withdraw consent for one purpose. The record stays, marked withdrawn.",
+        "operationId": "withdraw_consent_consents__purpose__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ConsentPurpose"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "no_active_consent"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile",
+        "description": "Your own profile. 404 until the first PATCH sets a display name.",
+        "operationId": "get_profile_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "404": {
+            "description": "profile_not_found: not set up yet"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Update Profile",
+        "description": "Change your own profile; the first save creates it and needs a display name.",
+        "operationId": "update_profile_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "display_name_required on the first save, or a bad field"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tags": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "List Tags",
+        "description": "The shared tag vocabulary. Students pick from it; they cannot invent tags.",
+        "operationId": "list_tags_tags_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TagCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagOut"
+                  },
+                  "title": "Response List Tags Tags Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile/tags": {
+      "post": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Add Tag",
+        "description": "Add a tag to your own profile (201), or confirm it is there already (200).",
+        "operationId": "add_tag_profile_tags_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileTagOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "200": {
+            "description": "Already on your profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileTagOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "unknown_tag or too_many_tags"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/profile/tags/{slug}": {
+      "delete": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Remove Tag",
+        "description": "Remove a tag from your own profile.",
+        "operationId": "remove_tag_profile_tags__slug__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "404": {
+            "description": "tag_not_on_profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ConsentIn": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "core",
+              "llm_onboarding",
+              "analytics"
+            ],
+            "title": "Purpose"
+          },
+          "policy_version": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Policy Version"
+          },
+          "confirmed_18_plus": {
+            "type": "boolean",
+            "title": "Confirmed 18 Plus",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "purpose",
+          "policy_version"
+        ],
+        "title": "ConsentIn"
+      },
+      "ConsentOut": {
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/ConsentPurpose"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "confirmed_18_plus": {
+            "type": "boolean",
+            "title": "Confirmed 18 Plus"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose",
+          "policy_version",
+          "confirmed_18_plus",
+          "granted_at"
+        ],
+        "title": "ConsentOut"
+      },
+      "ConsentPurpose": {
+        "type": "string",
+        "enum": [
+          "core",
+          "llm_onboarding",
+          "dating",
+          "analytics"
+        ],
+        "title": "ConsentPurpose"
+      },
+      "ConsentsOut": {
+        "properties": {
+          "current_policy_version": {
+            "type": "string",
+            "title": "Current Policy Version"
+          },
+          "active": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentOut"
+            },
+            "type": "array",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_policy_version",
+          "active"
+        ],
+        "title": "ConsentsOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -285,6 +733,148 @@
         "title": "MeOut",
         "description": "Only what the app needs: an explicit output model, so new columns on users never\nleak by accident."
       },
+      "ProfileOut": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "year_of_study": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Of Study"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileTagOut"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "department",
+          "year_of_study",
+          "summary",
+          "tags",
+          "updated_at"
+        ],
+        "title": "ProfileOut"
+      },
+      "ProfileTagOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TagCategory"
+          },
+          "source": {
+            "$ref": "#/components/schemas/TagSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "category",
+          "source"
+        ],
+        "title": "ProfileTagOut"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "year_of_study": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Of Study"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileUpdate",
+        "description": "Only the fields sent are changed; send null to clear an optional one. Names and\ntext may be Bangla, English or both."
+      },
       "RefreshIn": {
         "properties": {
           "refresh_token": {
@@ -347,6 +937,58 @@
           "admin"
         ],
         "title": "Role"
+      },
+      "TagCategory": {
+        "type": "string",
+        "enum": [
+          "interest",
+          "music",
+          "film",
+          "work_style",
+          "goal"
+        ],
+        "title": "TagCategory"
+      },
+      "TagIn": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Slug"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "title": "TagIn"
+      },
+      "TagOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "category": {
+            "$ref": "#/components/schemas/TagCategory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "category"
+        ],
+        "title": "TagOut"
+      },
+      "TagSource": {
+        "type": "string",
+        "enum": [
+          "kin",
+          "user"
+        ],
+        "title": "TagSource"
       },
       "TokenOut": {
         "properties": {
