@@ -33,6 +33,7 @@ export type {
   MatchesOut,
   MatchOut,
   MeOut,
+  ModesOut,
   ProfileOut,
   ProfileTagOut,
   ProfileUpdate,

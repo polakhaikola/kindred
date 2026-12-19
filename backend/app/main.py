@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 import structlog
 from fastapi import FastAPI, Request, Response
 
-from app.api import auth, consents, health, matches, me, profile
+from app.api import auth, consents, health, matches, me, modes, profile
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 
@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(consents.router)
     app.include_router(profile.router)
     app.include_router(matches.router)
+    app.include_router(modes.router)
 
     structlog.get_logger(__name__).info("app_created", app_env=settings.app_env)
     return app

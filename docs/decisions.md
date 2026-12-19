@@ -452,3 +452,18 @@ rejected. Mark drafts until Erlich confirms them.
   Re-seeding resets edits to them. `python -m app.seed_demo --remove` deletes them.
 - **"Say hi" and "Maybe later"** stay on the phone for now; `match_actions` comes with
   connections and chat.
+
+## 2026-12-19: Profile screen and modes (day 16, draft)
+
+- **Profile tab**: name, department and year (first save creates the profile), tags
+  picked from the shared list in five groups (each tap saves), and mode switches. All
+  stored on the server, so changes survive a restart or reinstall. Tag labels come from
+  the API (`label`), so the app has no copy of the word list.
+- **Modes** (`GET/PATCH /modes`): friends and study are on by default.
+- **Dating**: off by default and never switchable from `PATCH /modes` (422
+  `dating_needs_opt_in`) or `POST /consents`. It turns on only through
+  `POST /modes/dating/opt-in`, from its own screen, with `i_understand: true`, which
+  records the dating consent with the notice version. Switching it off withdraws that
+  consent and deletes any `dating_profiles` row. No dating preferences are collected yet.
+- **Draft**: the dating screen's text is a placeholder, like the privacy notice, until the
+  lawyer's review and a Bangla version.

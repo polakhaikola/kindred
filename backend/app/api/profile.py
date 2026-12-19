@@ -19,6 +19,7 @@ from app.core.db import get_session
 from app.core.text import clean_line, clean_paragraph
 from app.models import TagCategory, TagSource
 from app.services import accounts, profiles
+from app.services.scoring import label
 
 router = APIRouter(tags=["profile"])
 
@@ -44,6 +45,7 @@ DbSession = Annotated[Session, Depends(get_session)]
 
 class ProfileTagOut(BaseModel):
     slug: str
+    label: str  # the tag as words, for the app
     category: TagCategory
     source: TagSource
 
@@ -91,7 +93,12 @@ class TagIn(BaseModel):
 
 class TagOut(BaseModel):
     slug: str
+    label: str
     category: TagCategory
+
+
+def _tag_out(tag: profiles.ProfileTagView) -> ProfileTagOut:
+    return ProfileTagOut(**vars(tag), label=label(tag.slug))
 
 
 def _profile_out(session: Session, me: CurrentUser) -> ProfileOut:
@@ -103,7 +110,7 @@ def _profile_out(session: Session, me: CurrentUser) -> ProfileOut:
         department=profile.department,
         year_of_study=profile.year_of_study,
         summary=profile.summary,
-        tags=[ProfileTagOut(**vars(t)) for t in profiles.tags_of(session, me.user)],
+        tags=[_tag_out(t) for t in profiles.tags_of(session, me.user)],
         updated_at=profile.updated_at,
     )
 
@@ -141,7 +148,8 @@ def list_tags(
 ) -> list[TagOut]:
     """The shared tag vocabulary. Students pick from it; they cannot invent tags."""
     return [
-        TagOut(slug=t.slug, category=t.category) for t in profiles.vocabulary(session, category)
+        TagOut(slug=t.slug, label=label(t.slug), category=t.category)
+        for t in profiles.vocabulary(session, category)
     ]
 
 
@@ -163,7 +171,7 @@ def add_tag(body: TagIn, me: Consented, session: DbSession, response: Response) 
     session.commit()
     if not added:
         response.status_code = status.HTTP_200_OK
-    return ProfileTagOut(**vars(tag))
+    return _tag_out(tag)
 
 
 @router.delete(

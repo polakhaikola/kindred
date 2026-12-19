@@ -14,3 +14,11 @@ export const NOTICE_POINTS: readonly string[] = [
   'Dating stays off unless you turn it on later, on its own screen.',
   'You can see, correct or delete your data, and withdraw consent, at any time from Profile.',
 ];
+
+// The dating opt-in screen (day 16). DRAFT, like the notice above; same version.
+export const DATING_POINTS: readonly string[] = [
+  'Dating is off for everyone until they turn it on here. Nobody sees that you turned it on.',
+  'You only see people who also turned it on.',
+  'Your dating preferences are stored encrypted and separately from your profile.',
+  'Turn it off any time in Profile: your dating consent is withdrawn and dating data deleted.',
+];

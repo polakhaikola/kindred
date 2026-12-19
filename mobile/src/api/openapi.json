@@ -636,6 +636,129 @@
           }
         }
       }
+    },
+    "/modes": {
+      "get": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Get Modes",
+        "description": "Your modes. Friends and study are on by default; dating is off.",
+        "operationId": "get_modes_modes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Update Modes",
+        "description": "Switch friends or study on or off, or dating off (which withdraws its consent).",
+        "operationId": "update_modes_modes_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "dating_needs_opt_in, or a bad field"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/modes/dating/opt-in": {
+      "post": {
+        "tags": [
+          "modes"
+        ],
+        "summary": "Opt In Dating",
+        "description": "Switch dating on: only from the separate opt-in screen, with its consent recorded.",
+        "operationId": "opt_in_dating_modes_dating_opt_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatingOptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated"
+          },
+          "403": {
+            "description": "consent_required: give the core consent (18+) first"
+          },
+          "422": {
+            "description": "unknown_policy_version, or i_understand was not true"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -728,6 +851,27 @@
           "active"
         ],
         "title": "ConsentsOut"
+      },
+      "DatingOptIn": {
+        "properties": {
+          "policy_version": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Policy Version"
+          },
+          "i_understand": {
+            "type": "boolean",
+            "const": true,
+            "title": "I Understand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy_version",
+          "i_understand"
+        ],
+        "title": "DatingOptIn"
       },
       "HTTPValidationError": {
         "properties": {
@@ -894,6 +1038,76 @@
         "title": "MeOut",
         "description": "Only what the app needs: an explicit output model, so new columns on users never\nleak by accident."
       },
+      "ModesOut": {
+        "properties": {
+          "friends": {
+            "type": "boolean",
+            "title": "Friends"
+          },
+          "study": {
+            "type": "boolean",
+            "title": "Study"
+          },
+          "dating": {
+            "type": "boolean",
+            "title": "Dating"
+          },
+          "dating_policy_version": {
+            "type": "string",
+            "title": "Dating Policy Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "friends",
+          "study",
+          "dating",
+          "dating_policy_version"
+        ],
+        "title": "ModesOut"
+      },
+      "ModesUpdate": {
+        "properties": {
+          "friends": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friends"
+          },
+          "study": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study"
+          },
+          "dating": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dating"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ModesUpdate",
+        "description": "Only the modes sent change. dating may only be false here."
+      },
       "ProfileOut": {
         "properties": {
           "display_name": {
@@ -963,6 +1177,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
           "category": {
             "$ref": "#/components/schemas/TagCategory"
           },
@@ -973,6 +1191,7 @@
         "type": "object",
         "required": [
           "slug",
+          "label",
           "category",
           "source"
         ],
@@ -1167,6 +1386,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
           "category": {
             "$ref": "#/components/schemas/TagCategory"
           }
@@ -1174,6 +1397,7 @@
         "type": "object",
         "required": [
           "slug",
+          "label",
           "category"
         ],
         "title": "TagOut"

@@ -13,6 +13,7 @@ export type ProfileOut = Schemas['ProfileOut'];
 export type ProfileUpdate = Schemas['ProfileUpdate'];
 export type ProfileTagOut = Schemas['ProfileTagOut'];
 export type TagOut = Schemas['TagOut'];
+export type ModesOut = Schemas['ModesOut'];
 export type MatchOut = Schemas['MatchOut'];
 export type SharedTagsOut = Schemas['SharedTagsOut'];
 

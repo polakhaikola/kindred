@@ -32,6 +32,8 @@ type StudentData = {
   loadProfile: (force?: boolean) => Promise<void>;
   /** After the profile changed on this phone: show it at once and make new matches. */
   profileSaved: (profile: ProfileOut) => void;
+  /** After tags or modes changed: matches are made again on next view. */
+  matchesStale: () => void;
   matches: Record<MatchMode, MatchesState>;
   loadMatches: (mode: MatchMode, force?: boolean) => Promise<void>;
 };
@@ -53,7 +55,8 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (force = false) => {
     if (!api || busy.current.has('profile') || (!force && loaded.current.has('profile'))) return;
     busy.current.add('profile');
-    setProfile({ state: 'loading' });
+    // A reload keeps showing what is there; only the first load shows a spinner.
+    setProfile((prev) => (prev.state === 'ready' ? prev : { state: 'loading' }));
     try {
       setProfile({ state: 'ready', profile: await api.get('/profile') });
       loaded.current.add('profile');
@@ -90,18 +93,25 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const profileSaved = useCallback((saved: ProfileOut) => {
-    setProfile({ state: 'ready', profile: saved });
-    loaded.current.add('profile');
-    // The server makes new matches after a profile change; fetch them on next view.
+  const matchesStale = useCallback(() => {
+    // The server makes new matches after a profile, tag or mode change: fetch on next view.
     loaded.current.delete('friends');
     loaded.current.delete('study');
     setMatches(IDLE);
   }, []);
 
+  const profileSaved = useCallback(
+    (saved: ProfileOut) => {
+      setProfile({ state: 'ready', profile: saved });
+      loaded.current.add('profile');
+      matchesStale();
+    },
+    [matchesStale],
+  );
+
   const value = useMemo<StudentData>(
-    () => ({ profile, loadProfile, profileSaved, matches, loadMatches }),
-    [profile, loadProfile, profileSaved, matches, loadMatches],
+    () => ({ profile, loadProfile, profileSaved, matchesStale, matches, loadMatches }),
+    [profile, loadProfile, profileSaved, matchesStale, matches, loadMatches],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
