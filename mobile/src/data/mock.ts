@@ -1,4 +1,5 @@
-// Mock data for the first screens. Nothing here comes from a server yet.
+// Mock data for screens that have no backend yet (groups, chats, question of the day).
+// Today's matches and Discover use GET /matches since the demo-matching branch.
 // These are local UI shapes, not API types: once the backend exists, API types are
 // generated from FastAPI's OpenAPI schema (see CLAUDE.md), never written by hand.
 // All people below are made up. Some names, tags and text are in Bangla on purpose, to
@@ -29,12 +30,6 @@ export type Group = {
   where: string;
   spotsLeft: number;
   fit: string;
-};
-
-export const me = {
-  firstName: 'Nusrat',
-  initials: 'NJ',
-  dept: 'CSE, 2nd year',
 };
 
 export const people: Person[] = [

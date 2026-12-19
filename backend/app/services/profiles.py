@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import Profile, ProfileTag, Tag, TagCategory, TagSource, User
+from app.services import matching
 
 MAX_TAGS = 30
 
@@ -43,6 +44,7 @@ def update(session: Session, user: User, changes: dict[str, object]) -> Profile:
         session.add(profile)
     for field, value in changes.items():
         setattr(profile, field, value)
+    matching.expire_for(session, user)
     session.flush()
     session.refresh(profile)
     return profile
@@ -81,6 +83,7 @@ def add_tag(session: Session, user: User, slug: str) -> tuple[ProfileTagView, bo
         .values(user_id=user.id, tag_id=tag.id, source=TagSource.USER)
         .on_conflict_do_nothing()
     )
+    matching.expire_for(session, user)
     return ProfileTagView(tag.slug, tag.category, TagSource.USER), True
 
 
@@ -92,4 +95,7 @@ def remove_tag(session: Session, user: User, slug: str) -> bool:
     result = session.execute(
         delete(ProfileTag).where(ProfileTag.user_id == user.id, ProfileTag.tag_id == tag_id)
     )
-    return bool(getattr(result, "rowcount", 0))
+    removed = bool(getattr(result, "rowcount", 0))
+    if removed:
+        matching.expire_for(session, user)
+    return removed

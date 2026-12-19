@@ -50,12 +50,33 @@ export type RequestOptions = {
   timeoutMs?: number;
   /** Abort from the caller, e.g. when a screen closes. */
   signal?: AbortSignal;
+  /** Query string values, e.g. { mode: 'study' } for /matches?mode=study. */
+  query?: Record<string, string | number | boolean | undefined>;
+  /** Values for {placeholders} in the path, e.g. { slug: 'chess' } for /profile/tags/{slug}. */
+  params?: Record<string, string>;
 };
 
-type BodyArgs<P extends PathsFor<'post'>> =
-  BodyOf<P, 'post'> extends undefined
+type BodyArgs<P extends PathsFor<M>, M extends 'post' | 'patch'> =
+  BodyOf<P, M> extends undefined
     ? [body?: undefined, options?: RequestOptions]
-    : [body: BodyOf<P, 'post'>, options?: RequestOptions];
+    : [body: BodyOf<P, M>, options?: RequestOptions];
+
+/** The path with its {placeholders} filled in (URL-encoded) and the query string added. */
+export function buildPath(
+  path: string,
+  opts: Pick<RequestOptions, 'params' | 'query'> = {},
+): string {
+  const filled = path.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = opts.params?.[name];
+    if (value === undefined) throw new Error(`${path}: no value for {${name}}`);
+    return encodeURIComponent(value);
+  });
+  const query = Object.entries(opts.query ?? {})
+    .filter((entry): entry is [string, string | number | boolean] => entry[1] !== undefined)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join('&');
+  return query ? `${filled}?${query}` : filled;
+}
 
 export type ApiClientOptions = {
   baseUrl: string;
@@ -68,7 +89,18 @@ export type ApiClientOptions = {
 
 export type ApiClient = {
   get<P extends PathsFor<'get'>>(path: P, options?: RequestOptions): Promise<ResponseOf<P, 'get'>>;
-  post<P extends PathsFor<'post'>>(path: P, ...args: BodyArgs<P>): Promise<ResponseOf<P, 'post'>>;
+  post<P extends PathsFor<'post'>>(
+    path: P,
+    ...args: BodyArgs<P, 'post'>
+  ): Promise<ResponseOf<P, 'post'>>;
+  patch<P extends PathsFor<'patch'>>(
+    path: P,
+    ...args: BodyArgs<P, 'patch'>
+  ): Promise<ResponseOf<P, 'patch'>>;
+  delete<P extends PathsFor<'delete'>>(
+    path: P,
+    options?: RequestOptions,
+  ): Promise<ResponseOf<P, 'delete'>>;
 };
 
 function errorCode(body: unknown): string | null {
@@ -127,7 +159,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
     let response: Response;
     try {
-      response = await doFetch(`${baseUrl}${path}`, {
+      response = await doFetch(`${baseUrl}${buildPath(path, opts)}`, {
         method: method.toUpperCase(),
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -216,5 +248,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   return {
     get: (path, opts) => request('get', path, undefined, opts) as never,
     post: (path, ...[body, opts]) => request('post', path, body, opts) as never,
+    patch: (path, ...[body, opts]) => request('patch', path, body, opts) as never,
+    delete: (path, opts) => request('delete', path, undefined, opts) as never,
   };
 }

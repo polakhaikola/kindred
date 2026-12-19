@@ -257,6 +257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Matches
+         * @description Your matches for today, best first, in friends or study mode.
+         */
+        get: operations["get_matches_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -313,6 +333,40 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** MatchOut */
+        MatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /** Department */
+            department: string | null;
+            /** Year Of Study */
+            year_of_study: number | null;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+            /** Shared */
+            shared: components["schemas"]["SharedTagsOut"][];
+            /** Is Exploration */
+            is_exploration: boolean;
+        };
+        /** MatchesOut */
+        MatchesOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "friends" | "study";
+            /** Mode Enabled */
+            mode_enabled: boolean;
+            /** Matches */
+            matches: components["schemas"]["MatchOut"][];
         };
         /**
          * MeOut
@@ -404,6 +458,18 @@ export interface components {
          * @enum {string}
          */
         Role: "student" | "moderator" | "admin";
+        /** SharedTagsOut */
+        SharedTagsOut: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "interests" | "taste" | "study_style" | "goals";
+            /** Tags */
+            tags: string[];
+            /** Labels */
+            labels: string[];
+        };
         /**
          * TagCategory
          * @enum {string}
@@ -999,6 +1065,58 @@ export interface operations {
                 content?: never;
             };
             /** @description tag_not_on_profile */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matches_matches_get: {
+        parameters: {
+            query?: {
+                mode?: "friends" | "study";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchesOut"];
+                };
+            };
+            /** @description not_authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description consent_required: give the core consent (18+) first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description profile_not_found: set up your profile first */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -8,8 +8,15 @@ export type HealthResponse = Schemas['HealthResponse'];
 export type MeOut = Schemas['MeOut'];
 export type TokenOut = Schemas['TokenOut'];
 export type RequestCodeOut = Schemas['RequestCodeOut'];
+export type MatchesOut = Schemas['MatchesOut'];
+export type ProfileOut = Schemas['ProfileOut'];
+export type ProfileUpdate = Schemas['ProfileUpdate'];
+export type ProfileTagOut = Schemas['ProfileTagOut'];
+export type TagOut = Schemas['TagOut'];
+export type MatchOut = Schemas['MatchOut'];
+export type SharedTagsOut = Schemas['SharedTagsOut'];
 
-export type Method = 'get' | 'post';
+export type Method = 'get' | 'post' | 'patch' | 'delete';
 
 type Operation<P extends keyof paths, M extends Method> = paths[P] extends { [K in M]: infer O }
   ? O

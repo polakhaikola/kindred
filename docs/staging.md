@@ -103,6 +103,12 @@ code and nothing is emailed.
 2. Save; Render redeploys in a few minutes.
 3. In the app, enter any `@student.aiub.edu` address, then the demo code.
 
+With demo mode on, every start also adds 30 made-up students
+(`demo.rumana@student.aiub.edu`, `demo.tanvir@...`; the full list is in
+`backend/app/seed_demo.py`) with profiles, tags and Big Five scores, so matches have
+people in them. Sign in as one of them to show matching at its best. Edits to them are
+reset at the next start.
+
 Logs show `demo_code_requested` and `demo_login` (with the user id only), never the code
 or the address (CLAUDE.md rule 5). Other university domains still need real email.
 

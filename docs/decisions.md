@@ -424,3 +424,31 @@ rejected. Mark drafts until Erlich confirms them.
   `demo_code_requested` instead. Change only with a decision here.
 - **Risk accepted for staging**: anyone with the code can sign in as any AIUB address, so
   staging keeps fake data only (rule 8) and demo mode goes off after the demo.
+
+## 2026-12-19: Matching v1 for the demo (draft)
+
+- **Scoring** (`app/services/scoring.py`): TF-IDF cosine over tags for interests, taste
+  (music and film), study style and goals; Big Five similarity (1 - |a - b| / 16 per
+  trait, per-mode trait weights) over the traits both students answered; department and
+  year. Weighted per mode in `scoring_configs` (`friends-v1`, `study-v1`, seeded by
+  `app.seed`). Plain code, no LLM. Explained with charts in `docs/matching.ipynb`.
+- **TF-IDF before embeddings**: the tracker puts embeddings in pgvector after day 30.
+  TF-IDF needs no model or API key, runs in milliseconds for a campus, and every number
+  can be explained on a card. Swap the tag parts for embeddings later, as a new config.
+- **Suggestions** are made on the first `GET /matches` of the day, stored in
+  `match_suggestions` with `score_parts` (each part's similarity, weight and contribution,
+  plus the shared tags) and up to three reasons, and kept 24 hours. Editing your own
+  profile or tags makes new ones on the next ask. 1 in 10 is an exploration pick
+  (`exploration_rate` 0.10), marked "Someone new".
+- **Reasons are always kind**: personality reasons only when both score high (16+) on
+  openness, conscientiousness, extraversion or agreeableness; never neuroticism or a low
+  score. Cards never show emails or anyone's scores.
+- **Who can be suggested**: active, same university, core consent (18+), a profile, and
+  the mode not switched off. Friends and study are on by default; dating is not offered by
+  `/matches`.
+- **Demo students**: 30 made-up AIUB students (`app/seed_demo.py`, addresses
+  `demo.<name>@student.aiub.edu`, which no real AIUB address looks like) from five
+  archetypes. Seeded at start only while `DEMO_MODE` is on; never in production.
+  Re-seeding resets edits to them. `python -m app.seed_demo --remove` deletes them.
+- **"Say hi" and "Maybe later"** stay on the phone for now; `match_actions` comes with
+  connections and chat.
