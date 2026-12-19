@@ -44,6 +44,15 @@ def active(session: Session, user: User) -> list[Consent]:
     )
 
 
+def history(session: Session, user: User) -> list[Consent]:
+    """Every consent row, withdrawn ones too, oldest first (for the data export)."""
+    return list(
+        session.scalars(
+            select(Consent).where(Consent.user_id == user.id).order_by(Consent.granted_at)
+        )
+    )
+
+
 def _active_for(session: Session, user: User, purpose: ConsentPurpose) -> Consent | None:
     return session.scalars(
         select(Consent).where(

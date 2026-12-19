@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -104,6 +105,11 @@ export default function ProfileScreen() {
               setSigningOut(true);
               void signOut();
             }}
+          />
+          <Button
+            label="Delete account"
+            variant="ghost"
+            onPress={() => router.push('/delete-account')}
           />
         </Card>
 

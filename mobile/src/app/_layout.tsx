@@ -32,6 +32,7 @@ function RootStack() {
       <Stack.Protected guard={signedIn && !needsConsent}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="dating" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={needsConsent}>
         <Stack.Screen name="consent" />

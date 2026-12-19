@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 import structlog
 from fastapi import FastAPI, Request, Response
 
-from app.api import auth, consents, health, matches, me, modes, profile
+from app.api import account, auth, consents, health, matches, me, modes, profile
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 
@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(me.router)
+    app.include_router(account.router)
     app.include_router(consents.router)
     app.include_router(profile.router)
     app.include_router(matches.router)

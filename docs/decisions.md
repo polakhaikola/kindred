@@ -467,3 +467,24 @@ rejected. Mark drafts until Erlich confirms them.
   consent and deletes any `dating_profiles` row. No dating preferences are collected yet.
 - **Draft**: the dating screen's text is a placeholder, like the privacy notice, until the
   lawyer's review and a Bangla version.
+
+## 2026-12-19: Account deletion and data export (day 17, draft)
+
+- **Real deletion, at once**: `DELETE /me` deletes the `users` row in one transaction; the
+  foreign keys' `ON DELETE CASCADE` removes profile, tags, consents, modes, sessions,
+  codes, suggestions (both directions), messages, memberships, dating profile and
+  `user_keys` (crypto-shredding anything encrypted with them). Moderation records keep
+  their row with the user set to NULL. No soft delete and no purge job, so nothing can be
+  forgotten; `users.deleted_at` stays unused for now.
+- **Proof without personal data**: a `data_requests` row (kind `delete`, completed),
+  whose `user_id` becomes NULL with the account.
+- **The test**: after deletion, every table is searched as text for the user's id, email
+  and name; none is found.
+- **App**: Profile, then Delete account, then a screen listing what goes; typing DELETE
+  enables the button. If the server does not confirm, the student stays signed in and
+  is told the account was not deleted.
+- **Web page** for Google Play: `GET /account/delete` (public, plain HTML). Set
+  `PRIVACY_CONTACT_EMAIL` to show an address for students without the app.
+- **Export stub**: `GET /me/export` returns account, profile (Big Five included), tags,
+  modes and every consent row, and records a completed `export` request. More is added
+  as features store more.

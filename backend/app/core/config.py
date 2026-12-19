@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     brevo_api_key: SecretStr | None = None
     email_from: str = "Kindred <no-reply@kindred.local>"
 
+    # Shown on the public account-deletion page (day 17; Google Play asks for one), for
+    # students who no longer have the app. Unset: the page points to the store listing.
+    privacy_contact_email: str | None = None
+
     @model_validator(mode="after")
     def _normalize_database_url(self) -> "Settings":
         url = make_url(self.database_url.get_secret_value())

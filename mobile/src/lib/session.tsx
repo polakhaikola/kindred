@@ -39,6 +39,8 @@ type Session = {
   /** Loads /me again, e.g. after giving consent. */
   refreshMe: () => Promise<MeOut | null>;
   signOut: () => Promise<void>;
+  /** Deletes the account on the server (day 17), then forgets the tokens. */
+  deleteAccount: () => Promise<void>;
   saidHi: string[]; // person ids (mock)
   sayHi: (personId: string) => void;
 };
@@ -120,6 +122,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await requireApi()
           .post('/auth/logout', undefined, { timeoutMs: 5_000 })
           .catch(() => undefined);
+        await tokenStore.clear();
+        reset();
+      },
+      deleteAccount: async () => {
+        // Throws if the server did not confirm: the account is not gone, so stay signed in.
+        await requireApi().delete('/me', { timeoutMs: 70_000 });
         await tokenStore.clear();
         reset();
       },
