@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, font, space } from '@/theme';
+import { colors, font, leading, space } from '@/theme';
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode };
 
@@ -27,5 +27,11 @@ export function Checkbox({ checked, onChange, children }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: 48 },
-  label: { flex: 1, fontSize: font.body, color: colors.ink, lineHeight: 22, paddingTop: 2 },
+  label: {
+    flex: 1,
+    fontSize: font.body,
+    color: colors.ink,
+    lineHeight: leading.body,
+    paddingTop: 2,
+  },
 });

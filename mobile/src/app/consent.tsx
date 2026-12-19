@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { NOTICE_POINTS, POLICY_VERSION } from '@/lib/consent';
 import { useSession } from '@/lib/session';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, leading, radius, space } from '@/theme';
 
 // Shown once after the first sign-in (day 13): the pilot is 18+ only, and the core consent
 // stores that confirmation with the notice version and the time (CLAUDE.md rule 4).
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl },
   title: { fontSize: font.heading, fontWeight: '800', color: colors.ink, marginTop: space.lg },
-  lede: { fontSize: font.body, color: colors.muted, lineHeight: 22 },
+  lede: { fontSize: font.body, color: colors.muted, lineHeight: leading.body },
   notice: { gap: space.md },
   point: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   bullet: {
@@ -100,9 +100,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.teal,
     marginTop: 7,
   },
-  pointText: { flex: 1, fontSize: font.body, color: colors.inkSoft, lineHeight: 22 },
-  version: { fontSize: 12, color: colors.muted },
+  pointText: { flex: 1, fontSize: font.body, color: colors.inkSoft, lineHeight: leading.body },
+  version: { fontSize: font.caption, color: colors.muted },
   checks: { gap: space.sm },
-  small: { fontSize: font.small, color: colors.muted, lineHeight: 19 },
-  problem: { fontSize: font.small, color: colors.accentDark, lineHeight: 19 },
+  small: { fontSize: font.small, color: colors.muted, lineHeight: leading.small },
+  problem: { fontSize: font.small, color: colors.accentDark, lineHeight: leading.small },
 });

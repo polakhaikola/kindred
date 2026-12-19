@@ -16,7 +16,7 @@ import { formatSeconds, secondsLeft } from '@/lib/countdown';
 import { loginProblem, type LoginProblem } from '@/lib/login-errors';
 import { useSession } from '@/lib/session';
 import { isSixDigitCode, isUniversityEmail, normaliseEmail } from '@/lib/validation';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, leading, radius, space } from '@/theme';
 
 // Sign-in with a university email and a 6-digit code (day 12). The backend decides who may
 // sign in; the checks here only help the student type the right thing.
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   },
   logoText: { color: colors.surface, fontSize: 28, fontWeight: '800' },
   brand: { fontSize: font.hero, fontWeight: '800', color: colors.ink, marginTop: space.sm },
-  tagline: { fontSize: font.body, color: colors.muted, lineHeight: 22 },
+  tagline: { fontSize: font.body, color: colors.muted, lineHeight: leading.body },
   form: { gap: space.md, marginTop: space.xl },
   title: { fontSize: font.heading, fontWeight: '800', color: colors.ink },
   label: { fontSize: font.small, fontWeight: '700', color: colors.ink },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   inputError: { borderColor: colors.accent },
   codeInput: { fontSize: 26, letterSpacing: 10, textAlign: 'center', fontWeight: '700' },
-  help: { fontSize: font.small, color: colors.muted, lineHeight: 19 },
+  help: { fontSize: font.small, color: colors.muted, lineHeight: leading.small },
   helpError: { color: colors.accentDark },
   problem: {
     gap: space.sm,
@@ -266,12 +266,12 @@ const styles = StyleSheet.create({
     borderColor: colors.accentLine,
   },
   offline: { backgroundColor: colors.chip, borderColor: colors.line },
-  problemText: { fontSize: font.small, color: colors.ink, lineHeight: 19 },
+  problemText: { fontSize: font.small, color: colors.ink, lineHeight: leading.small },
   footer: {
     fontSize: font.small,
     color: colors.muted,
     textAlign: 'center',
     marginTop: space.xl,
-    lineHeight: 19,
+    lineHeight: leading.small,
   },
 });

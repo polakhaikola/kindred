@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { lookingLabel, people, type Person } from '@/data/mock';
 import { useSession } from '@/lib/session';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, leading, radius, space } from '@/theme';
 
 type Mode = 'all' | 'friends' | 'study';
 
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.md,
     overflow: 'hidden',
-    lineHeight: 19,
+    lineHeight: leading.small,
   },
   card: { gap: space.lg, padding: space.xl },
   why: {
@@ -175,19 +175,24 @@ const styles = StyleSheet.create({
   },
   whyHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   whyKicker: {
-    fontSize: 12,
+    fontSize: font.caption,
     fontWeight: '800',
     color: colors.tealDark,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   whyScore: { fontSize: font.small, fontWeight: '700', color: colors.tealDark },
-  whyText: { fontSize: font.title, fontWeight: '600', color: colors.ink, lineHeight: 25 },
+  whyText: {
+    fontSize: font.title,
+    fontWeight: '600',
+    color: colors.ink,
+    lineHeight: leading.title,
+  },
   rows: { gap: space.sm },
   row: { flexDirection: 'row', gap: space.md },
   rowKind: { width: 72, fontSize: font.small, color: colors.muted, fontWeight: '600' },
   rowValue: { flex: 1, fontSize: font.small, color: colors.ink },
-  saturday: { fontSize: font.small, color: colors.inkSoft, lineHeight: 19 },
+  saturday: { fontSize: font.small, color: colors.inkSoft, lineHeight: leading.small },
   bold: { fontWeight: '700', color: colors.ink },
   person: {
     flexDirection: 'row',
@@ -202,6 +207,11 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space.md },
   empty: { alignItems: 'center' },
   emptyTitle: { fontSize: font.title, fontWeight: '700', color: colors.ink },
-  emptyText: { fontSize: font.body, color: colors.muted, textAlign: 'center', lineHeight: 22 },
+  emptyText: {
+    fontSize: font.body,
+    color: colors.muted,
+    textAlign: 'center',
+    lineHeight: leading.body,
+  },
   footnote: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
 });

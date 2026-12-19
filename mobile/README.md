@@ -103,6 +103,28 @@ Rebuild only when native code or `app.json` changes; JavaScript changes reload l
 Profiles are in `eas.json`: `development` (dev client, APK), `preview` (internal APK
 without the dev client) and `production` (store builds, later).
 
+## Look and Bangla (day 14)
+
+Colours, spacing and type sizes come from the clickable demo (`src/theme.ts`): the same
+hex values, the 12 to 14 point text sizes, and the bottom bar's 11 point bold labels. The
+demo's Plus Jakarta Sans font is not used; the phone's system font is (see
+`docs/decisions.md`).
+
+**Bangla check.** The mock data has Bangla on purpose: a match named রুমানা, Bangla tags
+(অর্ণব, আয়নাবাজি, রবীন্দ্রসংগীত), a Bangla group name and a bilingual question of the
+day. On the Android phone, check that:
+
+- **Today**: the question of the day, the "লো-ফাই আড্ডা" group and Farhana's অর্ণব tag show
+  whole letters, with nothing cut off above or below the line.
+- **Discover**: swipe to রুমানা; her name, the Bangla "why you match" line and her tags
+  render, and the avatar shows রু.
+- **Chats**: after "Say hi" to রুমানা, her name shows in the list.
+- Typing Bangla in the question-of-the-day box works with a Bangla keyboard (Gboard or
+  Ridmik).
+
+Text that can hold Bangla uses `leading` line heights from the theme (about 1.55 times the
+size): Android clips Bangla vowel signs under a tighter fixed `lineHeight`.
+
 ## Talking to the backend (day 11)
 
 ```ts

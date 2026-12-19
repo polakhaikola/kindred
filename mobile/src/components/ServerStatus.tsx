@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/api';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { configResult } from '@/config';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, leading, radius, space } from '@/theme';
 
 // Staging runs on Render's free plan and sleeps when idle: waking it takes up to a minute.
 const HEALTH_TIMEOUT_MS = 70_000;
@@ -102,7 +102,7 @@ export function ServerStatus() {
 const styles = StyleSheet.create({
   card: { alignSelf: 'stretch', gap: space.sm },
   kicker: {
-    fontSize: 12,
+    fontSize: font.caption,
     fontWeight: '800',
     color: colors.teal,
     textTransform: 'uppercase',
@@ -113,6 +113,6 @@ const styles = StyleSheet.create({
   dotOk: { backgroundColor: colors.teal },
   dotBad: { backgroundColor: colors.accent },
   status: { fontSize: font.body, fontWeight: '700', color: colors.ink },
-  bad: { fontSize: font.small, color: colors.accentDark, lineHeight: 19 },
-  muted: { fontSize: font.small, color: colors.muted, lineHeight: 19 },
+  bad: { fontSize: font.small, color: colors.accentDark, lineHeight: leading.small },
+  muted: { fontSize: font.small, color: colors.muted, lineHeight: leading.small },
 });

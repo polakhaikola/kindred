@@ -9,7 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { SectionHeader } from '@/components/SectionHeader';
 import { groups, me, moods, people, questionOfTheDay } from '@/data/mock';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, leading, radius, space } from '@/theme';
 
 function greeting(now: Date): string {
   const h = now.getHours();
@@ -161,10 +161,10 @@ const styles = StyleSheet.create({
   matchTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   matchName: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   matchDept: { fontSize: font.small, color: colors.muted },
-  matchWhy: { fontSize: font.small, color: colors.inkSoft, lineHeight: 19 },
+  matchWhy: { fontSize: font.small, color: colors.inkSoft, lineHeight: leading.small },
   tagRow: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },
   tag: {
-    fontSize: 12,
+    fontSize: font.caption,
     color: colors.tealDark,
     backgroundColor: colors.tealSoft,
     paddingHorizontal: space.sm,
@@ -183,18 +183,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 12, fontWeight: '800' },
+  badgeText: { fontSize: font.caption, fontWeight: '800' },
   groupName: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   groupMeta: { fontSize: font.small, color: colors.muted, marginTop: 2 },
-  spots: { fontSize: 12, fontWeight: '700', color: colors.accentDark },
+  spots: { fontSize: font.caption, fontWeight: '700', color: colors.accentDark },
   cardKicker: {
-    fontSize: 12,
+    fontSize: font.caption,
     fontWeight: '800',
     color: colors.teal,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
-  cardTitle: { fontSize: font.title, fontWeight: '700', color: colors.ink, lineHeight: 24 },
+  cardTitle: {
+    fontSize: font.title,
+    fontWeight: '700',
+    color: colors.ink,
+    lineHeight: leading.title,
+  },
   input: {
     minHeight: 48,
     borderWidth: 1.5,
@@ -213,7 +218,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tealSoft,
     padding: space.md,
     borderRadius: radius.md,
-    lineHeight: 19,
+    lineHeight: leading.small,
     overflow: 'hidden',
   },
 });

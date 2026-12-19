@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { ComingSoon } from '@/components/ComingSoon';
 import { ServerStatus } from '@/components/ServerStatus';
 import { useSession } from '@/lib/session';
-import { colors, font } from '@/theme';
+import { colors, font, leading } from '@/theme';
 
 export default function ProfileScreen() {
   const { me, signOut } = useSession();
@@ -39,5 +39,10 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  email: { fontSize: font.small, color: colors.muted, textAlign: 'center', lineHeight: 19 },
+  email: {
+    fontSize: font.small,
+    color: colors.muted,
+    textAlign: 'center',
+    lineHeight: leading.small,
+  },
 });

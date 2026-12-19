@@ -378,3 +378,19 @@ rejected. Mark drafts until Erlich confirms them.
   every start, about 40 tags); they cannot invent tags, so nothing about orientation,
   religion, health or politics gets in. At most 30 per profile. Tags have only a slug;
   display labels (and Bangla labels) need a column before the profile screen (day 16).
+
+## 2026-12-19: Tabs, look and Bangla (day 14, draft)
+
+- **From the demo**: the theme already had the demo's colours; day 14 adds its type sizes
+  (11 and 12 point) and the bottom bar's look (11 point bold labels, a soft `#ECE9F3` top
+  line). The five tabs stay placeholders where the demo had nothing real yet.
+- **Font**: the demo uses Plus Jakarta Sans; the app keeps the phone's system font for
+  now. A custom font on Android needs one font family per weight (the app uses 600, 700
+  and 800), and Plus Jakarta Sans has no Bangla letters, so Bangla would fall back to
+  another font mid-sentence. Revisit with a font pair that covers Bangla (for example
+  Hind Siliguri or Noto Sans Bengali next to the Latin font) after the demo.
+- **Bangla line heights**: Android clips Bangla vowel signs when a fixed `lineHeight` is
+  too tight. Line heights now come from `leading` in the theme (about 1.55 times the
+  size). Mock data includes Bangla names, tags and text so every tab shows some.
+- **Not checked by Claude**: rendering on a real Android phone. The README's "Bangla check"
+  lists what to look at.
